@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr"{% if seasonal_theme %} data-theme="{{ seasonal_theme }}"{% endif %}>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -32,6 +32,10 @@
       width: 100%;
     }
   </style>
+{%- if seasonal_theme %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='themes/' ~ seasonal_theme ~ '.css') }}">
+  <script src="{{ url_for('static', filename='themes/' ~ seasonal_theme ~ '.js') }}" defer></script>
+{%- endif %}
 </head>
 <body>
 

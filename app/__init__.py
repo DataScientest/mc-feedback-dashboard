@@ -87,6 +87,12 @@ def create_app():
     limiter.init_app(app)
     app.after_request(record_visit)
 
+    @app.context_processor
+    def _inject_seasonal_theme():
+        """Thème saisonnier actif (ou None) : purement visuel, cf. config.py."""
+        theme = config.SEASONAL_THEME
+        return {"seasonal_theme": theme if theme in config.AVAILABLE_SEASONAL_THEMES else None}
+
     @app.errorhandler(429)
     def _too_many_requests(e):
         if request.endpoint == "main.login":
