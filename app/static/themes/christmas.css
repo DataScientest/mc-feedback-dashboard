@@ -25,6 +25,26 @@
 
 /* 1. Tokens ------------------------------------------------------------- */
 
+/* Gloock 400, self-hosted (SIL OFL 1.1, see christmas/fonts/OFL.txt).
+   Only downloaded by pages that render a display heading. */
+@font-face {
+    font-family: "Gloock";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("christmas/fonts/gloock-400-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: "Gloock";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("christmas/fonts/gloock-400-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 [data-theme="christmas"] {
     --xmas-evergreen: #1F4D3A;
     --xmas-evergreen-hover: #173B2C;
@@ -41,7 +61,7 @@
     --xmas-line: #E7DFCF;
     --xmas-snowflake: rgba(112, 132, 148, .35); /* cool slate: white would vanish on cream */
 
-    --xmas-font-display: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --xmas-font-display: "Gloock", ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
 
     accent-color: var(--xmas-evergreen);
     caret-color: var(--xmas-evergreen);
@@ -61,13 +81,29 @@
     color: inherit;
 }
 
-/* One display treatment: page titles (and the login title) in a quiet serif. */
+/* One display treatment, Gloock: page titles, section titles, login and
+   modal titles. Body, labels and data keep the system font. */
 [data-theme="christmas"] .page-header h1,
-[data-theme="christmas"] .login-card h3 {
+[data-theme="christmas"] main h2.h5,
+[data-theme="christmas"] .login-card h3,
+[data-theme="christmas"] .modal-title {
     font-family: var(--xmas-font-display);
-    font-weight: 600;
-    letter-spacing: -.01em;
+    font-weight: 400; /* Gloock ships one weight; never synthesise bold */
+    font-synthesis: none;
+    letter-spacing: 0; /* Gloock is already tightly spaced */
+    line-height: 1.15;
     text-wrap: balance;
+}
+
+[data-theme="christmas"] .page-header h1 {
+    font-size: calc(1.4rem + .9vw);
+    color: var(--xmas-evergreen-pressed);
+}
+
+@media (min-width: 1200px) {
+    [data-theme="christmas"] .page-header h1 {
+        font-size: 2.1rem;
+    }
 }
 
 [data-theme="christmas"] .page-header {
