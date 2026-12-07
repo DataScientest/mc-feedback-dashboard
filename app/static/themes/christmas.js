@@ -77,6 +77,7 @@
 
   function press(el) {
     if (reducedMotion.matches) return;
+    if (pressed && pressed !== el) release(); // second pointer: never strand the first
     pressed = el;
     springTo(el, pressedScale(el), RESPONSE_PRESS);
   }
@@ -175,18 +176,25 @@
 
     ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = flakeColor;
-    ctx.beginPath();
-    for (var i = 0; i < flakes.length; i++) {
-      var f = flakes[i];
-      f.y += f.speed * dt;
-      if (f.y - f.r > height) {
-        flakes[i] = f = makeFlake(false);
+    // Two depth layers: small flakes are fainter, so the field reads as
+    // distance rather than uniform specks. Two fills per frame, no more.
+    for (var layer = 0; layer < 2; layer++) {
+      ctx.globalAlpha = layer === 0 ? 0.55 : 1;
+      ctx.beginPath();
+      for (var i = 0; i < flakes.length; i++) {
+        var f = flakes[i];
+        if ((f.r >= 1.8) !== (layer === 1)) continue;
+        f.y += f.speed * dt;
+        if (f.y - f.r > height) {
+          flakes[i] = f = makeFlake(false);
+        }
+        var x = f.x + Math.sin(t * f.freq + f.phase) * f.sway;
+        ctx.moveTo(x + f.r, f.y);
+        ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
       }
-      var x = f.x + Math.sin(t * f.freq + f.phase) * f.sway;
-      ctx.moveTo(x + f.r, f.y);
-      ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
     }
-    ctx.fill();
+    ctx.globalAlpha = 1;
 
     snowFrame = requestAnimationFrame(drawSnow);
   }
@@ -225,7 +233,7 @@
     if (snowWanted()) startSnow();
     else stopSnow(true);
     if (toggle) {
-      toggle.hidden = reducedMotion.matches;
+      toggle.parentElement.hidden = reducedMotion.matches; // hide the whole nav item
       var on = readPreference();
       toggle.setAttribute("aria-pressed", on ? "true" : "false");
       toggle.title = on ? "Désactiver la neige" : "Activer la neige";
