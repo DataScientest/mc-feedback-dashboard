@@ -130,6 +130,17 @@
     --bs-btn-focus-shadow-rgb: var(--xmas-gold-rgb);
 }
 
+[data-theme="christmas"] .btn-outline-primary {
+    --bs-btn-color: var(--xmas-evergreen);
+    --bs-btn-border-color: var(--xmas-evergreen);
+    --bs-btn-hover-bg: var(--xmas-evergreen);
+    --bs-btn-hover-border-color: var(--xmas-evergreen);
+    --bs-btn-active-bg: var(--xmas-evergreen-pressed);
+    --bs-btn-active-border-color: var(--xmas-evergreen-pressed);
+    --bs-btn-disabled-color: var(--xmas-evergreen);
+    --bs-btn-disabled-border-color: var(--xmas-evergreen);
+}
+
 [data-theme="christmas"] .btn-outline-secondary {
     --bs-btn-active-bg: var(--xmas-evergreen);
     --bs-btn-active-border-color: var(--xmas-evergreen);
@@ -151,4 +162,82 @@
 
 [data-theme="christmas"] .card {
     --bs-card-border-color: var(--xmas-line);
+}
+
+/* Info alerts (empty states, flash messages): snowy green instead of cyan.
+   Success / warning / danger keep their stock semantics. */
+[data-theme="christmas"] .alert-info {
+    --bs-alert-color: var(--xmas-evergreen-pressed);
+    --bs-alert-bg: #EEF3EF;
+    --bs-alert-border-color: #CFDDD3;
+}
+
+[data-theme="christmas"] .navbar.border-bottom {
+    --bs-border-color: transparent; /* replaced by the garland below */
+}
+
+[data-theme="christmas"] .btn {
+    --bs-btn-focus-box-shadow: none; /* replaced by the gold outline below */
+}
+
+[data-theme="christmas"] .form-control:focus,
+[data-theme="christmas"] .form-select:focus,
+[data-theme="christmas"] .form-check-input:focus {
+    border-color: var(--xmas-gold-focus);
+    box-shadow: 0 0 0 .2rem rgba(var(--xmas-gold-rgb), .3);
+}
+
+/* 4. Motifs ------------------------------------------------------------- */
+
+/* Garland: a hairline of evergreen with small cranberry and gold ornaments,
+   hung under the navbar (and on top of the login card). */
+[data-theme="christmas"] .navbar::after,
+[data-theme="christmas"] .login-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 8px;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 40px 5px, var(--xmas-cranberry) 2.5px, transparent 3px) 0 0 / 160px 8px repeat-x,
+        radial-gradient(circle at 120px 5px, var(--xmas-gold) 2.5px, transparent 3px) 0 0 / 160px 8px repeat-x,
+        linear-gradient(var(--xmas-evergreen), var(--xmas-evergreen)) 0 1px / 100% 1px no-repeat;
+}
+
+[data-theme="christmas"] .navbar::after {
+    bottom: -8px;
+    z-index: 2;
+}
+
+[data-theme="christmas"] .login-card {
+    position: relative;
+    overflow: hidden;
+}
+
+[data-theme="christmas"] .login-card::before {
+    top: 0;
+}
+
+/* Gold focus rings, keyboard only. */
+[data-theme="christmas"] :is(a, button, .btn, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--xmas-gold-focus);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+/* Empty states (ui.empty_state macro: non-dismissible .alert.mb-0):
+   a small holly sprig, drawn as SVG. */
+[data-theme="christmas"] .alert.mb-0:is(.alert-info, .alert-success):not(.alert-dismissible) {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+}
+
+[data-theme="christmas"] .alert.mb-0:is(.alert-info, .alert-success):not(.alert-dismissible)::before {
+    content: "";
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%231F4D3A' d='M8 9.2C5.2 9.4 2.9 7.6 1.6 4.4c3.1-.3 5.4 1.3 6.4 4.8zM8 9.2c2.8.2 5.1-1.6 6.4-4.8-3.1-.3-5.4 1.3-6.4 4.8z'/%3E%3Cg fill='%239E1B32'%3E%3Ccircle cx='6.4' cy='11.4' r='1.7'/%3E%3Ccircle cx='9.6' cy='11.4' r='1.7'/%3E%3Ccircle cx='8' cy='13.9' r='1.7'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
 }
