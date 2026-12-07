@@ -4,4 +4,151 @@
  * Loaded only when SEASONAL_THEME=christmas (see config.py), after Bootstrap.
  * Every rule is scoped under [data-theme="christmas"] so removing the flag
  * restores the regular look exactly.
+ *
+ * Structure:
+ *   1. Tokens            (framework-agnostic, --xmas-*)
+ *   2. Base surfaces     (page, headings, browser chrome)
+ *   3. Bootstrap adapter (the only section tied to Bootstrap: maps tokens
+ *                         onto --bs-* variables; rewrite this block alone
+ *                         if the UI framework changes)
+ *
+ * Contrast (WCAG AA, measured):
+ *   evergreen #1F4D3A on white 9.63, on cream 9.08; white on evergreen 9.63
+ *   cranberry #9E1B32 on white 7.90, on cream 7.45
+ *   focus gold #A87A22 on cream 3.62 (non-text, >= 3:1)
+ *   muted ink #7A6F5E on cream 4.64
+ *
+ * Note: .badge.bg-primary carries meaning in the grade badges (4.x/5) and
+ * must stay distinct from .bg-success, so it is pinned to its stock blue.
+ * The theme never recolours data semantics, only UI chrome.
  */
+
+/* 1. Tokens ------------------------------------------------------------- */
+
+[data-theme="christmas"] {
+    --xmas-evergreen: #1F4D3A;
+    --xmas-evergreen-hover: #173B2C;
+    --xmas-evergreen-pressed: #102A1F;
+    --xmas-evergreen-rgb: 31, 77, 58;
+    --xmas-cranberry: #9E1B32;
+    --xmas-cranberry-rgb: 158, 27, 50;
+    --xmas-gold: #B8862B;
+    --xmas-gold-focus: #A87A22;
+    --xmas-gold-rgb: 184, 134, 43;
+    --xmas-cream: #FBF8F1;
+    --xmas-snow: #FFFFFF;
+    --xmas-ink-muted: #7A6F5E;
+    --xmas-line: #E7DFCF;
+
+    --xmas-font-display: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+
+    accent-color: var(--xmas-evergreen);
+    caret-color: var(--xmas-evergreen);
+    scrollbar-color: #CFC5B1 transparent;
+}
+
+/* 2. Base surfaces ------------------------------------------------------ */
+
+/* Page canvas only: cards, tables, inputs and the navbar stay white so
+   secondary text keeps its contrast and data stays crisp. */
+[data-theme="christmas"] body {
+    background-color: var(--xmas-cream);
+}
+
+[data-theme="christmas"] ::selection {
+    background-color: rgba(var(--xmas-gold-rgb), .28);
+    color: inherit;
+}
+
+/* One display treatment: page titles (and the login title) in a quiet serif. */
+[data-theme="christmas"] .page-header h1,
+[data-theme="christmas"] .login-card h3 {
+    font-family: var(--xmas-font-display);
+    font-weight: 600;
+    letter-spacing: -.01em;
+    text-wrap: balance;
+}
+
+[data-theme="christmas"] .page-header {
+    border-bottom-color: var(--xmas-line);
+}
+
+[data-theme="christmas"] .table {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Discreet upload link: keep it quiet but legible (was 2.5:1). */
+[data-theme="christmas"] .nav-link-discret {
+    color: var(--xmas-ink-muted);
+}
+
+[data-theme="christmas"] .nav-link-discret:hover,
+[data-theme="christmas"] .nav-link-discret:focus {
+    color: var(--xmas-cranberry);
+}
+
+/* 3. Bootstrap adapter -------------------------------------------------- */
+
+[data-theme="christmas"] {
+    --bs-primary: var(--xmas-evergreen);
+    --bs-primary-rgb: var(--xmas-evergreen-rgb);
+    --bs-primary-text-emphasis: var(--xmas-evergreen-pressed);
+    --bs-primary-bg-subtle: #E3ECE6;
+    --bs-primary-border-subtle: #B9CDC1;
+    --bs-link-color: var(--xmas-evergreen);
+    --bs-link-color-rgb: var(--xmas-evergreen-rgb);
+    --bs-link-hover-color: var(--xmas-cranberry);
+    --bs-link-hover-color-rgb: var(--xmas-cranberry-rgb);
+}
+
+/* Grade badge semantics stay untouched (see header note). */
+[data-theme="christmas"] .badge.bg-primary {
+    --bs-primary-rgb: 13, 110, 253;
+}
+
+[data-theme="christmas"] .navbar.bg-light {
+    --bs-light-rgb: 255, 255, 255;
+}
+
+[data-theme="christmas"] .navbar .navbar-nav .nav-link.active {
+    color: var(--xmas-evergreen);
+}
+
+[data-theme="christmas"] .navbar .navbar-nav .nav-link:hover {
+    color: var(--xmas-cranberry);
+}
+
+[data-theme="christmas"] .btn-primary {
+    --bs-btn-bg: var(--xmas-evergreen);
+    --bs-btn-border-color: var(--xmas-evergreen);
+    --bs-btn-hover-bg: var(--xmas-evergreen-hover);
+    --bs-btn-hover-border-color: var(--xmas-evergreen-hover);
+    --bs-btn-active-bg: var(--xmas-evergreen-pressed);
+    --bs-btn-active-border-color: var(--xmas-evergreen-pressed);
+    --bs-btn-disabled-bg: var(--xmas-evergreen);
+    --bs-btn-disabled-border-color: var(--xmas-evergreen);
+    --bs-btn-focus-shadow-rgb: var(--xmas-gold-rgb);
+}
+
+[data-theme="christmas"] .btn-outline-secondary {
+    --bs-btn-active-bg: var(--xmas-evergreen);
+    --bs-btn-active-border-color: var(--xmas-evergreen);
+    --bs-btn-active-color: #fff;
+}
+
+[data-theme="christmas"] .form-check-input:checked {
+    background-color: var(--xmas-evergreen);
+    border-color: var(--xmas-evergreen);
+}
+
+[data-theme="christmas"] .form-range::-webkit-slider-thumb {
+    background-color: var(--xmas-evergreen);
+}
+
+[data-theme="christmas"] .form-range::-moz-range-thumb {
+    background-color: var(--xmas-evergreen);
+}
+
+[data-theme="christmas"] .card {
+    --bs-card-border-color: var(--xmas-line);
+}
