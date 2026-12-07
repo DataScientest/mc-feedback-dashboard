@@ -1,0 +1,7 @@
+/*
+ * Christmas seasonal theme.
+ *
+ * Loaded only when SEASONAL_THEME=christmas (see config.py), after Bootstrap.
+ * Every rule is scoped under [data-theme="christmas"] so removing the flag
+ * restores the regular look exactly.
+ */
