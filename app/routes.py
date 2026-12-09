@@ -1,32 +1,22 @@
 import os
 import json
-import math
 import logging
-import threading
 from pathlib import Path
 from urllib.parse import quote
 
 import pandas as pd
 from flask import (
-    Blueprint, current_app, flash, jsonify, redirect, render_template,
-    request, session, url_for,
+    Blueprint, current_app, jsonify, redirect, request, session,
 )
 from datetime import datetime, timedelta
 
-from backend.preprocess import (
-    PROCESSED_PATH, light_preprocess, missing_raw_columns, read_csv_or_none,
-    rebuild_processed_file,
-)
+from backend.preprocess import PROCESSED_PATH, light_preprocess, rebuild_processed_file
 from backend.kpi_animators import *
 from backend.kpi_masterclass import *
 from backend.kpi_comments import *
 from backend.kpi_techaway import *
 from backend.reporting import *
-from backend.utils import meeting_mapping, pole_mapping, format_paris, read_last_update
-from backend.nexus_client import load_credentials, save_credentials, get_auth, refresh_data_from_nexus, refresh_techaway_from_nexus
-from backend.audit import audit_log
-from backend.job_state import single_run
-from .extensions import limiter
+from backend.nexus_client import load_credentials
 
 log = logging.getLogger(__name__)
 
@@ -43,38 +33,15 @@ class NoDataError(Exception):
     """
 
 
-def _no_data(reason=None):
-    """Page d'accueil « aucune donnée » : explique quoi faire, sans alarmer."""
-    return render_template("no_data.html", reason=str(reason) if reason else None), 200
 
 
-def _internal_error(context: str):
-    """Log the full traceback server-side, show a friendly page to the user."""
-    current_app.logger.exception(context)
-    return render_template("error.html", status_code=500, message=GENERIC_ERROR), 500
 
 ALLOWED_EXTENSIONS = {"csv"}
 bp = Blueprint("main", __name__)
 
 
-@bp.app_context_processor
-def inject_last_update():
-    """Date de dernière mise à jour (heure de Paris) affichée dans la barre de navigation."""
-    return {"last_update": format_paris(read_last_update())}
 
 
-@bp.app_template_filter("date_fr")
-def date_fr(value, with_time=False):
-    """Formatte une date pour l'affichage : 05/10/2023 (ou 05/10/2023 14:30)."""
-    if value is None or value == "":
-        return ""
-    try:
-        moment = pd.to_datetime(value)
-    except (ValueError, TypeError):
-        return str(value)
-    if pd.isna(moment):
-        return ""
-    return moment.strftime("%d/%m/%Y %H:%M" if with_time else "%d/%m/%Y")
 
 @bp.before_app_request
 def require_global_auth():
@@ -250,11 +217,6 @@ def _masterclass_column(df: pd.DataFrame) -> str:
     return _column(df, ["Masterclass", "MC", "masterclass", "mc"], "Masterclass")
 
 
-def _table_payload(d) -> dict:
-    """Sérialise un DataFrame pour la macro data_table du template."""
-    if d is None or getattr(d, "empty", True):
-        return {"columns": [], "rows": []}
-    return {"columns": list(d.columns), "rows": d.to_dict(orient="records")}
 
 
 def _comment_filters():
@@ -318,42 +280,12 @@ TECHAWAY_VERTICALS = ["DATAANALYSIS", "PROGRAMING", "NOCODE", "CYBERSECURITY", "
 TECHAWAY_TPS = [1, 2, 3, 4]
 
 
-def _score(val):
-    """Note exploitable (float) ou None si absente/NaN."""
-    if val is None:
-        return None
-    try:
-        v = float(val)
-    except (TypeError, ValueError):
-        return None
-    return None if math.isnan(v) else v
 
 
-def _tile_style_and_label(val):
-    """Convertit une note (1..5) en couleur HSL + libellé 'x.xx/5'."""
-    v = _score(val)
-    if v is None:
-        return "background: #9ca3af;", "-"
-    v = max(1.0, min(5.0, v))
-    hue = int(round((v / 5.0) * 120))  # 1 -> rouge, 5 -> vert
-    return f"background: hsl({hue}, 70%, 45%);", f"{v:.2f}/5"
 
 
-def _fill_style(val):
-    """Remplissage vertical proportionnel à la note (2.5 -> 50%, 4.0 -> 80%)."""
-    v = _score(val)
-    pct = 0.0 if v is None else max(0.0, min(5.0, v)) / 5.0 * 100.0
-    return (
-        f"background: linear-gradient(to top, "
-        f"#16a34a {pct:.0f}%, #f3f4f6 {pct:.0f}%); "
-        f"border: 1px solid #e5e7eb;"
-    )
 
 
-def _tp_meta(val):
-    v = _score(val)
-    pct = 0 if v is None else int(round(max(0.0, min(5.0, v)) / 5.0 * 100))
-    return {"pct": pct, "label": "-" if v is None else f"{v:.2f}/5"}
 
 
 
