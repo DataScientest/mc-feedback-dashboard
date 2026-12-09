@@ -53,6 +53,9 @@ def serve(path):
         # Refuse toute sortie du dossier de build (../)
         if root in candidate.parents and candidate.is_file():
             return _with_headers(send_file(candidate), immutable=path.startswith("_app/immutable/"))
+        # Un module ou une feuille absent (ancien hash après un déploiement) : 404, pas la page HTML
+        if path.startswith("_app/"):
+            abort(404)
 
     return _with_headers(make_response(send_file(entry, mimetype="text/html")))
 

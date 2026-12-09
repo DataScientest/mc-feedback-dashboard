@@ -131,3 +131,8 @@ def test_unknown_routes_are_not_logged(client, logged_in, visits):
 def test_the_app_shell_itself_is_not_counted(client, build, visits):
     client.get("/classement")
     assert visits == []
+
+
+def test_missing_app_chunk_is_a_404_not_the_html_shell(client, build):
+    resp = client.get("/_app/immutable/nodes/5.OLDHASH.js")
+    assert resp.status_code == 404

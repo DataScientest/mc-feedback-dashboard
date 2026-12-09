@@ -478,8 +478,10 @@ def animateurs():
     pairs.columns = ["name", "role"]
 
     grouped = {}
-    for name, role in zip(pairs["name"].astype(str).str.strip(), pairs["role"].astype(str).str.strip()):
-        if not name or not role or (q and q not in name.lower()):
+    # Le nom reste tel quel (espaces compris) : il sert de clé pour l'activité,
+    # la moyenne, les sessions récentes et la fiche, qui lisent la colonne brute
+    for name, role in zip(pairs["name"].astype(str), pairs["role"].astype(str).str.strip()):
+        if not name.strip() or not role or (q and q not in name.lower()):
             continue
         grouped.setdefault(role, {})[name] = {
             "email": name,
