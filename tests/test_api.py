@@ -180,6 +180,14 @@ def test_epoch_dates_are_returned_as_null(client, logged_in, write_data):
     assert None not in dates[1:] and all(d is None or not d.startswith("1970") for d in dates)
 
 
+def test_animator_sessions_carry_their_individual_grades(client, logged_in, write_data):
+    write_data()
+    detail = _strict_json(client.get("/api/v1/animateurs/camille.roux@example.org?days=3650"))["data"]
+    # Fixture : chaque session de camille reçoit les notes 5, 5, 5, 4
+    regular = [s for s in detail["sessions"] if s["meeting_id"].startswith("m-") and s["meeting_id"] != "m-epoch"]
+    assert regular and all(sorted(s["notes"]) == [4, 5, 5, 5] and s["grades"] == 4 for s in regular)
+
+
 # --- Agrégations ------------------------------------------------------------------------
 
 def test_weekly_trend_shape(client, logged_in, write_data):

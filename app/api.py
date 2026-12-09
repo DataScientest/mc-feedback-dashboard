@@ -416,8 +416,8 @@ def grades_distribution():
 # --- Animateurs -------------------------------------------------------------------
 
 def _session_series(df, grade_col="Animator Grade"):
-    """Une ligne par session : date, masterclass, animateur, moyenne, nombre de notes."""
-    columns = ["Meeting ID", "date", "masterclass", "animator", "average", "grades"]
+    """Une ligne par session : date, masterclass, animateur, moyenne, nombre et détail des notes."""
+    columns = ["Meeting ID", "date", "masterclass", "animator", "average", "grades", "notes"]
     if df.empty:
         return pd.DataFrame(columns=columns)
     return (
@@ -428,6 +428,7 @@ def _session_series(df, grade_col="Animator Grade"):
             animator=("Meeting Animator", "first"),
             average=(grade_col, "mean"),
             grades=(grade_col, "size"),
+            notes=(grade_col, lambda s: [v for v in pd.to_numeric(s, errors="coerce").dropna()]),
         )
         .sort_values("date")
     )[columns]
@@ -441,6 +442,7 @@ def _session_rows(sessions):
             "masterclass": _text(r["masterclass"]),
             "average": _num(r["average"]),
             "grades": _int(r["grades"]),
+            "notes": [_num(v) for v in r["notes"]],
         }
         for r in sessions.to_dict("records")
     ]
