@@ -97,6 +97,11 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 	try {
 		payload = await res.json();
 	} catch {
+		// Refus du proxy (nginx), avant même l'application : pas de JSON
+		if (res.status === 413)
+			throw new ApiError('too_large', 'Fichiers trop volumineux pour le serveur : importez-les un par un.', 413);
+		if (res.status === 502 || res.status === 503 || res.status === 504)
+			throw new ApiError('unavailable', 'Le serveur est momentanément indisponible. Réessayez dans un instant.', res.status);
 		throw new ApiError('bad_response', 'Réponse inattendue du serveur.', res.status);
 	}
 
