@@ -85,7 +85,7 @@ typography:
     fontWeight: 500
     lineHeight: 1.4
   seasonal-display:
-    fontFamily: "Gloock, Georgia, serif"
+    fontFamily: "Gloock, ui-serif, Iowan Old Style, Palatino Linotype, Palatino, Georgia, serif"
     fontSize: "1.625rem"
     fontWeight: 400
     lineHeight: 1.15
