@@ -100,6 +100,11 @@ def create_app():
                 "login.html",
                 error="Trop de tentatives de connexion. Réessayez dans une minute.",
             ), 429
+        if request.path.startswith("/api/v1/"):
+            return jsonify({"error": {
+                "code": "rate_limited",
+                "message": "Trop de tentatives. Réessayez dans une minute.",
+            }}), 429
         return jsonify({"status": "error", "message": "Trop de requêtes. Réessayez plus tard."}), 429
 
     # Endpoints interrogés en fetch() par le front : ils doivent répondre en
@@ -120,6 +125,10 @@ def create_app():
 
     def _error_page(code, title, message):
         """Page d'erreur avec la navbar et la marche à suivre (cf. error.html)."""
+        if request.path.startswith("/api/v1/"):
+            # Format d'erreur de l'API JSON (cf. app/api.py)
+            codes = {404: "not_found", 405: "method_not_allowed", 500: "internal"}
+            return jsonify({"error": {"code": codes.get(code, "error"), "message": message}}), code
         if _wants_json():
             return jsonify({"status": "error", "message": message}), code
         try:
@@ -146,6 +155,9 @@ def create_app():
         # Laisser passer les erreurs HTTP explicites (403, 405...) vers leur
         # propre handler plutôt que de toutes les afficher en 500.
         if isinstance(e, HTTPException) and e.code != 500:
+            if request.path.startswith("/api/v1/"):
+                messages = {405: "Méthode non autorisée pour cette adresse."}
+                return _error_page(e.code, e.name, messages.get(e.code, "Requête refusée."))
             return e
         app.logger.exception("Unhandled error on %s", request.path)
         return _error_page(
@@ -181,6 +193,10 @@ def create_app():
     with app.app_context():
         from .routes import register_routes
         register_routes(app)
+
+        # API JSON du frontend SvelteKit
+        from .api import register_api
+        register_api(app)
 
         # Register the reevaluation module as a Blueprint
         from reevaluation_time_exercise.app import bp as reeval_bp

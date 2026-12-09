@@ -78,15 +78,19 @@ def date_fr(value, with_time=False):
 @bp.before_app_request
 def require_global_auth():
     # Allow static files and the login route itself
+    from .api import PUBLIC_ENDPOINTS
     if request.endpoint and (
         request.endpoint.startswith('static') or
         request.endpoint == 'main.login' or
+        request.endpoint in PUBLIC_ENDPOINTS or
         request.endpoint.endswith('.static')
     ):
         return
 
     creds = load_credentials()
     if not creds:
+        if request.path.startswith("/api/v1/"):
+            return jsonify({"error": {"code": "auth_required", "message": "Connexion requise."}}), 401
         if request.path.startswith("/api/") or "/api/" in request.path or request.headers.get("X-Requested-With") == "XMLHttpRequest" or request.is_json:
             return jsonify({"success": False, "error": "Authentication required."}), 401
         return redirect(url_for("main.login"))
