@@ -301,8 +301,10 @@
 		align-items: stretch;
 	}
 
+	/* Deux listes de longueurs différentes : chaque panneau garde sa hauteur */
 	.grid-2.even {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: start;
 	}
 
 	@media (max-width: 1100px) {

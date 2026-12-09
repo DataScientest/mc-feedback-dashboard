@@ -36,7 +36,11 @@
 	<tbody>
 		{#each shown as r (r.label)}
 			<tr>
-				<th scope="row" class:nowrap={nowrapName}>{#if r.href}<a href={r.href}>{r.label}</a>{:else}{r.label}{/if}</th>
+				<th scope="row" class:nowrap={nowrapName}>
+					{#if r.href}<a href={r.href}>{r.label}</a>{:else}{r.label}{/if}
+					<!-- Mobile : la barre passe sous le nom, qui garde toute la largeur -->
+					<span class="bar-under" aria-hidden="true"><ScoreBar value={r.average} /></span>
+				</th>
 				<td class="bar-col"><ScoreBar value={r.average} /></td>
 				<td class="r v">{grade(r.average)}</td>
 				<td class="r c">{count(r.count)}</td>
@@ -129,10 +133,19 @@
 		background: var(--ground);
 	}
 
+	.bar-under {
+		display: none;
+	}
+
 	@media (max-width: 560px) {
 		.bar-col {
-			width: 80px;
-			padding-inline: var(--space-2);
+			display: none;
+		}
+
+		.bar-under {
+			display: block;
+			max-width: 200px;
+			margin-top: 6px;
 		}
 
 		th:first-child {
