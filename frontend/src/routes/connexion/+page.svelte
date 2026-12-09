@@ -85,6 +85,11 @@
 </main>
 
 <style>
+	/* Fond navy jusque sous la gouttière de défilement, seulement sur cet écran */
+	:global(html:has(.login)) {
+		background: var(--rail);
+	}
+
 	.login {
 		display: grid;
 		place-items: center;
