@@ -73,3 +73,22 @@ test('une adresse inconnue affiche la page introuvable', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeVisible();
 	await expect(page.getByRole('button', { name: /Recharger/ })).toHaveCount(0);
 });
+
+test('une panne de l’API s’affiche sur chaque bloc et « Réessayer » rétablit la page', async ({ page }) => {
+	const fail = (route: import('@playwright/test').Route) =>
+		route.fulfill({
+			status: 500,
+			contentType: 'application/json',
+			body: JSON.stringify({ error: { code: 'internal', message: 'Le serveur a rencontré une erreur.' } })
+		});
+	await page.route(/\/api\/v1\/(dashboard|trends|grades)/, fail);
+	await page.goto('/');
+	await expect(page.getByText('Chargement impossible').first()).toBeVisible();
+	// Aucun bloc ne reste en chargement : chaque requête en échec a son message
+	await expect(page.locator('[aria-hidden="true"].skeleton')).toHaveCount(0);
+
+	await page.unrouteAll();
+	await page.getByRole('button', { name: 'Réessayer' }).first().click();
+	await expect(page.getByRole('heading', { name: 'À traiter cette semaine' })).toBeVisible();
+	await expect(page.getByText('difficile de suivre la démonstration').first()).toBeVisible();
+});

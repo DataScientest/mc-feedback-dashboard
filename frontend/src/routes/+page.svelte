@@ -178,6 +178,8 @@
 						</table>
 					{/snippet}
 				</ChartCard>
+			{:else if trend.status === 'error'}
+				<Panel><StateBlock error={trend.error} onretry={() => trend.load()} /></Panel>
 			{:else}
 				<Panel><Skeleton height={240} /></Panel>
 			{/if}
