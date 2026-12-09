@@ -18,6 +18,7 @@
 				<th scope="col" class="bar-col"><span class="visually-hidden">Note sur l'échelle de 1 à 5</span></th>
 				<th scope="col" class="r">Note</th>
 				<th scope="col" class="r">Sessions</th>
+				<th scope="col" class="r">Avis</th>
 			</tr>
 		</thead>
 		<tbody>
@@ -30,6 +31,7 @@
 					<td class="bar-col"><ScoreBar value={r.average} /></td>
 					<td class="r v">{grade(r.average)}</td>
 					<td class="r">{count(r.sessions)}</td>
+					<td class="r">{count(r.reviews)}</td>
 				</tr>
 			{/each}
 		</tbody>
