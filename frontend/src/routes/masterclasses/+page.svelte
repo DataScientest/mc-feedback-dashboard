@@ -1,0 +1,130 @@
+<script lang="ts">
+	import { base } from '$app/paths';
+	import { page } from '$app/state';
+	import { api } from '$lib/api';
+	import { resource } from '$lib/resource.svelte';
+	import { plural } from '$lib/format';
+	import { writeParams } from '$lib/url-state';
+	import type { McListItem, MasterclassList } from '$lib/types';
+	import PageHeader from '$components/PageHeader.svelte';
+	import Panel from '$components/Panel.svelte';
+	import FilterBar from '$components/FilterBar.svelte';
+	import Field from '$components/Field.svelte';
+	import GradeChip from '$components/GradeChip.svelte';
+	import BarList from '$components/BarList.svelte';
+	import Legend from '$components/Legend.svelte';
+	import StateBlock from '$components/StateBlock.svelte';
+	import Skeleton from '$components/Skeleton.svelte';
+
+	const list = resource((signal) => api.get<MasterclassList>('/masterclasses', undefined, signal));
+
+	let query = $state(page.url.searchParams.get('q') ?? '');
+	const needle = $derived(query.trim().toLowerCase());
+	const match = (m: McListItem) => !needle || m.name.toLowerCase().includes(needle);
+
+	const groups = $derived([
+		...(list.data?.poles ?? []).map((p) => ({ name: p.pole, average: p.average, items: p.masterclasses.filter(match) })),
+		{ name: 'Autres masterclasses', average: null, items: (list.data?.others ?? []).filter(match) }
+	].filter((g) => g.items.length));
+	const total = $derived(groups.reduce((n, g) => n + g.items.length, 0));
+
+	const rows = (items: McListItem[]) =>
+		items.map((m) => ({
+			label: m.name,
+			href: `${base}/masterclasses/${encodeURIComponent(m.name)}`,
+			average: m.average,
+			count: m.sessions
+		}));
+
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	function onSearch() {
+		clearTimeout(timer);
+		timer = setTimeout(() => writeParams({ q: query.trim() || null }), 300);
+	}
+</script>
+
+<PageHeader title="Masterclasses" subtitle="Note de contenu de chaque masterclass sur tout l'historique, groupées par pôle" />
+
+<FilterBar>
+	<Field label="Rechercher une masterclass" id="mc-q">
+		<input id="mc-q" class="search" type="search" placeholder="Titre" bind:value={query} oninput={onSearch} autocomplete="off" />
+	</Field>
+	{#snippet aside()}
+		{#if list.status === 'ready'}<p class="count" aria-live="polite">{plural(total, 'masterclass', 'masterclasses')}</p>{/if}
+	{/snippet}
+</FilterBar>
+
+{#if list.status === 'loading'}
+	<Panel><Skeleton lines={8} /></Panel>
+{:else if list.status === 'error'}
+	<Panel><StateBlock error={list.error} onretry={() => list.load()} /></Panel>
+{:else if groups.length === 0}
+	<Panel>
+		<StateBlock kind="empty" title={needle ? `Aucune masterclass ne correspond à « ${query.trim()} »` : 'Aucune masterclass'} />
+	</Panel>
+{:else}
+	<div class="legend"><Legend /></div>
+	{#each groups as g (g.name)}
+		<section class="pole" aria-labelledby="pole-{g.name}">
+			<div class="pole-h">
+				<h2 id="pole-{g.name}">{g.name} <span>{g.items.length}</span></h2>
+				{#if g.average != null}<p>Moyenne du pôle <GradeChip value={g.average} /></p>{/if}
+			</div>
+			<Panel>
+				<div class="pad-top"><BarList nameHeader="Masterclass" rows={rows(g.items)} /></div>
+			</Panel>
+		</section>
+	{/each}
+{/if}
+
+<style>
+	.search {
+		width: min(320px, 100%);
+	}
+
+	.count {
+		color: var(--muted);
+		font-size: var(--text-meta);
+	}
+
+	.legend {
+		margin-bottom: var(--space-5);
+	}
+
+	.pole + .pole {
+		margin-top: var(--space-8);
+	}
+
+	.pole-h {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--space-2) var(--space-4);
+		margin-bottom: var(--space-3);
+	}
+
+	h2 {
+		font-size: var(--text-section);
+		font-weight: 600;
+		letter-spacing: -0.01em;
+	}
+
+	h2 span {
+		margin-left: 4px;
+		color: var(--muted);
+		font: 500 var(--text-meta) var(--font-body);
+	}
+
+	.pole-h p {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		color: var(--muted);
+		font-size: var(--text-meta);
+	}
+
+	.pad-top {
+		padding-top: var(--space-4);
+	}
+</style>
