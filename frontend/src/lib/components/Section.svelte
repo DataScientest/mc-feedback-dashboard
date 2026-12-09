@@ -26,7 +26,8 @@
 </section>
 
 <style>
-	.section + :global(.section) {
+	.section + :global(.section),
+	:global(.stats) + .section {
 		margin-top: var(--space-10);
 	}
 

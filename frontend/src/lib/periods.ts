@@ -14,8 +14,9 @@ export function weekPoints(rows: PeriodRow[]): LinePoint[] {
 }
 
 export function monthPoints(rows: PeriodRow[]): LinePoint[] {
-	return rows.map((m) => ({
-		label: month(m.start),
+	return rows.map((m, i) => ({
+		// Année affichée au premier point et en janvier, pour lever l'ambiguïté
+		label: i === 0 || m.start.slice(5, 7) === '01' ? `${month(m.start)} ${m.start.slice(2, 4)}` : month(m.start),
 		title: `${month(m.start, true)}${m.complete ? '' : ' (en cours)'}`,
 		value: m.average,
 		count: m.grades,
