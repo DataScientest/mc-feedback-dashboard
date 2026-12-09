@@ -20,10 +20,11 @@
 	const LENGTHS = [1, 3, 10, 25];
 	const DEFAULT = { grades: [1, 2, 3], words: 3, days: 30 };
 
-	const initGrades = readInts('notes', DEFAULT.grades).filter((g) => g >= 1 && g <= 5);
+	// Les anciens paramètres (grades, min_words, days) des favoris restent compris
+	const initGrades = readInts('notes', readInts('grades', DEFAULT.grades)).filter((g) => g >= 1 && g <= 5);
 	let grades = $state(initGrades.length ? initGrades : DEFAULT.grades);
-	let words = $state(readInt('mots', DEFAULT.words, LENGTHS));
-	let days = $state(readInt('jours', DEFAULT.days, PERIODS));
+	let words = $state(readInt('mots', readInt('min_words', DEFAULT.words, LENGTHS), LENGTHS));
+	let days = $state(readInt('jours', readInt('days', DEFAULT.days, PERIODS), PERIODS));
 
 	const list = resource(
 		(signal) => api.get<CommentsResult>('/comments', { grades, min_words: words, days }, signal),
@@ -114,6 +115,7 @@
 						date={c.date}
 						meetingId={c.meeting_id}
 						learner={c.user_fullname}
+						learnerId={c.user_id}
 						meta={[
 							{ label: c.masterclass, href: `${base}/masterclasses/${encodeURIComponent(c.masterclass)}` },
 							{ label: `Animé par ${personLabel(c.animator)}`, href: `${base}/animateurs/${encodeURIComponent(c.animator)}` },

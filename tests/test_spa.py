@@ -88,6 +88,12 @@ def test_missing_build_is_a_503(client, tmp_path, monkeypatch):
     ("/masterclass/Analyse des tendances", "/masterclasses/Analyse%20des%20tendances"),
     ("/v2/classement?gauche=mc", "/classement?gauche=mc"),
     ("/v2", "/"),
+    # Les filtres des anciens favoris sont traduits, les inconnus abandonnés
+    ("/leaderboard?left=mc&right=mc30&min_sessions=5&active_set=1&active_only=0&role=Expert&role=Cyber&x=1",
+     "/classement?gauche=mc&droite=mc30&min=5&roles=Expert&roles=Cyber&actifs=0"),
+    ("/leaderboard?roles_set=1", "/classement?roles="),
+    ("/animateur/jean@example.org?days=90&negative_only=1", "/animateurs/jean%40example.org?jours=90&negatifs=1"),
+    ("/dashboard?days=7", "/"),
 ])
 def test_old_addresses_redirect_without_login(client, old, new):
     resp = client.get(old)

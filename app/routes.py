@@ -2,7 +2,7 @@ import os
 import json
 import logging
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 import pandas as pd
 from flask import (
@@ -308,24 +308,44 @@ _LEGACY_PAGES = {
 }
 
 
-def _legacy_redirect(target):
-    return redirect(target, code=302)
+# Anciens paramètres d'URL -> nouveaux, pour garder les filtres des favoris
+_LEGACY_PARAMS = {
+    "/classement": {"left": "gauche", "right": "droite", "min_sessions": "min", "role": "roles"},
+    "detail": {"days": "jours", "negative_only": "negatifs"},
+}
+
+
+def _legacy_redirect(target, params=None):
+    """Redirige en traduisant les paramètres connus ; les autres sont abandonnés."""
+    pairs = []
+    for old, new in (params or {}).items():
+        pairs += [(new, v) for v in request.args.getlist(old)]
+    if params is _LEGACY_PARAMS["/classement"]:
+        # Ancien formulaire : active_set=1 signalait la case « actifs » présente
+        if request.args.get("active_set") and request.args.get("active_only", "0") in ("", "0"):
+            pairs.append(("actifs", "0"))
+        if request.args.get("roles_set") and not request.args.getlist("role"):
+            pairs.append(("roles", ""))
+    query = urlencode(pairs)
+    return redirect(target + (f"?{query}" if query else ""), code=302)
 
 
 for _old, _new in _LEGACY_PAGES.items():
     legacy.add_url_rule(
-        _old, endpoint=_old.strip("/"), view_func=lambda _new=_new: _legacy_redirect(_new)
+        _old,
+        endpoint=_old.strip("/"),
+        view_func=lambda _new=_new: _legacy_redirect(_new, _LEGACY_PARAMS.get(_new)),
     )
 
 
 @legacy.route("/animateur/<path:animateur>")
 def animateur(animateur):
-    return _legacy_redirect(f"/animateurs/{quote(animateur, safe='')}")
+    return _legacy_redirect(f"/animateurs/{quote(animateur, safe='')}", _LEGACY_PARAMS["detail"])
 
 
 @legacy.route("/masterclass/<path:masterclass>")
 def masterclass(masterclass):
-    return _legacy_redirect(f"/masterclasses/{quote(masterclass, safe='')}")
+    return _legacy_redirect(f"/masterclasses/{quote(masterclass, safe='')}", _LEGACY_PARAMS["detail"])
 
 
 @legacy.route("/v2", defaults={"path": ""})
@@ -333,7 +353,7 @@ def masterclass(masterclass):
 def preview(path):
     """Adresses de la phase de migration, quand l'application était sous /v2."""
     query = request.query_string.decode()
-    return _legacy_redirect(f"/{path}" + (f"?{query}" if query else ""))
+    return redirect(f"/{path}" + (f"?{query}" if query else ""), code=302)
 
 
 def register_routes(app):
