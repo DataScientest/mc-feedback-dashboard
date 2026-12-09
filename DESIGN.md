@@ -84,6 +84,11 @@ typography:
     fontSize: "0.75rem"
     fontWeight: 500
     lineHeight: 1.4
+  seasonal-display:
+    fontFamily: "Gloock, Georgia, serif"
+    fontSize: "1.625rem"
+    fontWeight: 400
+    lineHeight: 1.15
 rounded:
   xs: "3px"
   sm: "6px"
@@ -195,6 +200,9 @@ Palette checked with the dataviz validator for colour-vision deficiencies (adjac
 - **Body** (400, 14 px, 1.55).
 - **Table** (400, 13.5 px, tabular numerals).
 - **Meta** (13 px) and **Caption** (12 px, the floor): windows, dates, legends, axis labels.
+
+### Seasonal theme
+**Gloock** (400, self-hosted, SIL OFL 1.1) exists only inside the optional Christmas theme (`SEASONAL_THEME=christmas`, `frontend/src/lib/themes/christmas/`). It replaces Work Sans on the page h1, the login title and dialog titles, nowhere else. It is loaded with the theme chunk, so it costs nothing when the theme is off. Grades, figures, tables and body text never change face.
 
 ### Named Rules
 **The Twelve Pixel Floor.** No text below 12 px, charts included (axis labels 11.5 px are the single exception inside SVG).
