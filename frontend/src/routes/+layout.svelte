@@ -50,7 +50,7 @@
 	});
 
 	// Thème saisonnier : chargé à la demande, aucun octet quand il est désactivé
-	const theme = $derived(app.session?.authenticated ? app.session.seasonal_theme : null);
+	const theme = $derived(app.session?.seasonal_theme ?? null);
 </script>
 
 {#if !ready}
@@ -64,11 +64,12 @@
 {:else if app.session?.authenticated}
 	<Shell>{@render children()}</Shell>
 	<CredentialsDialog />
-	{#if theme === 'christmas'}
-		{#await import('$lib/themes/christmas/Christmas.svelte') then { default: Christmas }}
-			<Christmas />
-		{/await}
-	{/if}
+{/if}
+
+{#if ready && theme === 'christmas'}
+	{#await import('$lib/themes/christmas/Christmas.svelte') then { default: Christmas }}
+		<Christmas />
+	{/await}
 {/if}
 
 <Toaster />

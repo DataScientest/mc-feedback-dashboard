@@ -210,8 +210,11 @@ def csrf():
 @api_view
 def session_info():
     """État de l'application pour le shell du frontend (navigation, en-tête)."""
+    theme = config.SEASONAL_THEME
+    # Purement visuel : l'écran de connexion porte aussi le thème
+    seasonal_theme = theme if theme in config.AVAILABLE_SEASONAL_THEMES else None
     if not load_credentials():
-        return ok({"authenticated": False})
+        return ok({"authenticated": False, "seasonal_theme": seasonal_theme})
 
     has_data, has_techaway = True, False
     try:
@@ -221,7 +224,6 @@ def session_info():
         has_data = False
 
     last_update = read_last_update()
-    theme = config.SEASONAL_THEME
     return ok({
         "authenticated": True,
         "lang": session.get("lang_filter", "ALL"),
@@ -229,7 +231,7 @@ def session_info():
         "last_update": last_update.isoformat() if last_update and has_data else None,
         "has_data": has_data,
         "has_techaway": has_techaway,
-        "seasonal_theme": theme if theme in config.AVAILABLE_SEASONAL_THEMES else None,
+        "seasonal_theme": seasonal_theme,
         "slack_channel": config.SLACK_CHANNEL or None,
     })
 
