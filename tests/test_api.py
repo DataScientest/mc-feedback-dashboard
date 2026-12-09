@@ -48,7 +48,10 @@ def test_every_private_route_requires_auth(client):
 
 def test_public_routes_answer_without_auth(client):
     assert client.get("/api/v1/csrf").status_code == 200
-    assert _strict_json(client.get("/api/v1/session")) == {"data": {"authenticated": False}}
+    # Anonyme : seulement l'état de connexion et le thème (visuel), aucune donnée
+    anonymous = _strict_json(client.get("/api/v1/session"))["data"]
+    assert set(anonymous) == {"authenticated", "seasonal_theme"}
+    assert anonymous["authenticated"] is False
 
 
 def test_session_reports_app_state(client, logged_in, write_data):
