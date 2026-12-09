@@ -37,6 +37,8 @@
 		}));
 
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	// Un clic sur un résultat pendant le délai ne doit pas ramener sur la liste
+	$effect(() => () => clearTimeout(timer));
 	function onSearch() {
 		clearTimeout(timer);
 		timer = setTimeout(() => writeParams({ q: query.trim() || null }), 300);
