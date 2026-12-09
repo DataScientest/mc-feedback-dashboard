@@ -218,3 +218,6 @@ logs/
 # des données personnelles (noms, avis) et ne doivent jamais être versionnés.
 data/uploads/
 data/processed/
+
+# Le motif lib/ (paquets Python) ne doit pas masquer les sources du frontend
+!frontend/src/lib/

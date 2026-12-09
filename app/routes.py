@@ -83,6 +83,7 @@ def require_global_auth():
         request.endpoint.startswith('static') or
         request.endpoint == 'main.login' or
         request.endpoint in PUBLIC_ENDPOINTS or
+        request.endpoint.startswith('spa.') or
         request.endpoint.endswith('.static')
     ):
         return

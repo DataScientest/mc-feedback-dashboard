@@ -1,0 +1,103 @@
+/*
+ * Tokens du système « Copie corrigée » (cf. DESIGN.md).
+ * Rôles, pas couleurs : un mode sombre se déclarerait ici seulement.
+ */
+:root {
+	/* Fonds et encres */
+	--ground: #f7f7fb;
+	--surface: #ffffff;
+	--surface-sunken: #f0f0f6;
+	--line: #e4e3ee;
+	--line-strong: #cfcde0;
+	--ink: #1a1a33;
+	--ink-2: #34344f;
+	--muted: #55556e;
+	--lav: #dedefc;
+	--lav-2: #f0f0fe;
+	--focus: #5a5aab;
+
+	/* Rail de navigation (navy Liora) */
+	--rail: #1a1a33;
+	--rail-hover: #26264a;
+	--rail-current: #2e2e5c;
+	--rail-line: #2e2e52;
+	--rail-ink: #ededf8;
+	--rail-muted: #a9a9c8;
+
+	/* Échelle des notes : remplissages (barres, cases), teintes (puces), encres (texte) */
+	--s-crit: #b93a1c;
+	--s-watch: #dd6a36;
+	--s-ok: #8f8da3;
+	--s-top: #3b3b8c;
+	--t-crit: #fbe1d9;
+	--t-watch: #fde9dc;
+	--t-ok: #eeedf3;
+	--t-top: #e4e4f8;
+	--x-crit: #8f2a12;
+	--x-watch: #8a3b12;
+	--x-ok: #3e3d55;
+	--x-top: #2e2e78;
+	--heat-watch: #f8d3bc;
+
+	/* États d'interface */
+	--danger: #b93a1c;
+	--danger-ink: #8f2a12;
+	--success-ink: #2e2e78;
+
+	/* Typographie (texte plus petit que les maquettes, à la demande du 2026-12-09) */
+	--font-head: 'Work Sans Variable', 'Work Sans', system-ui, sans-serif;
+	--font-body: 'Inter Variable', 'Inter', system-ui, sans-serif;
+	--font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+	--text-caption: 0.75rem; /* 12 px : plancher */
+	--text-meta: 0.8125rem; /* 13 px */
+	--text-table: 0.84375rem; /* 13,5 px */
+	--text-body: 0.875rem; /* 14 px */
+	--text-comment: 0.90625rem; /* 14,5 px */
+	--text-title: 0.9375rem; /* 15 px */
+	--text-section: 1.0625rem; /* 17 px */
+	--text-grade: 1.5rem; /* 24 px */
+	--text-page: 1.625rem; /* 26 px */
+	--text-figure: 1.625rem; /* 26 px */
+
+	/* Espacement : pas de 4 px */
+	--space-1: 0.25rem;
+	--space-2: 0.5rem;
+	--space-3: 0.75rem;
+	--space-4: 1rem;
+	--space-5: 1.25rem;
+	--space-6: 1.5rem;
+	--space-8: 2rem;
+	--space-10: 2.5rem;
+	--space-12: 3rem;
+	--space-16: 4rem;
+
+	/* Formes */
+	--radius-xs: 3px;
+	--radius-sm: 6px;
+	--radius-md: 8px;
+	--radius-lg: 12px;
+	--radius-pill: 999px;
+
+	/* Élévation : les panneaux ont une bordure, seuls les calques flottants ont une ombre */
+	--shadow-overlay: 0 12px 32px -8px rgb(26 26 51 / 0.24), 0 2px 6px rgb(26 26 51 / 0.08);
+	--shadow-tip: 0 6px 16px rgb(26 26 51 / 0.18);
+
+	/* Mouvement : courbes à amortissement critique, sans rebond */
+	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+	--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+	--dur-fast: 150ms;
+	--dur: 220ms;
+	--dur-slow: 320ms;
+
+	/* Mise en page */
+	--rail-width: 232px;
+	--content-max: 1240px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--dur-fast: 0ms;
+		--dur: 120ms;
+		--dur-slow: 120ms;
+	}
+}

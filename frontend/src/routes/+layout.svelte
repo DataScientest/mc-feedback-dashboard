@@ -1,0 +1,81 @@
+<script lang="ts">
+	import '@fontsource-variable/inter';
+	import '@fontsource-variable/work-sans';
+	import '$lib/styles/base.css';
+
+	import type { Snippet } from 'svelte';
+	import { onMount } from 'svelte';
+	import { base } from '$app/paths';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { app } from '$lib/app-state.svelte';
+	import { setUnauthorizedHandler } from '$lib/api';
+	import Shell from '$components/Shell.svelte';
+	import Toaster from '$components/Toaster.svelte';
+	import CredentialsDialog from '$components/CredentialsDialog.svelte';
+	import StateBlock from '$components/StateBlock.svelte';
+
+	let { children }: { children: Snippet } = $props();
+
+	const LOGIN = `${base}/connexion`;
+	const onLogin = $derived(page.url.pathname === LOGIN);
+	let ready = $state(false);
+
+	function toLogin() {
+		if (page.url.pathname === LOGIN) return;
+		const next = page.url.pathname + page.url.search;
+		goto(`${LOGIN}?suite=${encodeURIComponent(next)}`, { replaceState: true });
+	}
+
+	onMount(async () => {
+		setUnauthorizedHandler(() => {
+			if (app.session) app.session.authenticated = false;
+			toLogin();
+		});
+		const session = await app.loadSession();
+		if (session && !session.authenticated) toLogin();
+		ready = true;
+	});
+
+	// Thème saisonnier : chargé à la demande, aucun octet quand il est désactivé
+	const theme = $derived(app.session?.authenticated ? app.session.seasonal_theme : null);
+</script>
+
+{#if !ready}
+	<div class="boot" aria-busy="true"></div>
+{:else if app.sessionError && !app.session}
+	<main class="boot-error">
+		<StateBlock kind="error" title="Le serveur ne répond pas" error={app.sessionError} onretry={() => location.reload()} />
+	</main>
+{:else if onLogin}
+	{@render children()}
+{:else if app.session?.authenticated}
+	<Shell>{@render children()}</Shell>
+	<CredentialsDialog />
+	{#if theme === 'christmas'}
+		{#await import('$lib/themes/christmas/Christmas.svelte') then { default: Christmas }}
+			<Christmas />
+		{/await}
+	{/if}
+{/if}
+
+<Toaster />
+
+<style>
+	.boot {
+		min-height: 100dvh;
+		background: linear-gradient(90deg, var(--rail) var(--rail-width), var(--ground) var(--rail-width));
+	}
+
+	@media (max-width: 900px) {
+		.boot {
+			background: var(--ground);
+		}
+	}
+
+	.boot-error {
+		max-width: 560px;
+		margin: 15vh auto 0;
+		padding: 0 var(--space-4);
+	}
+</style>

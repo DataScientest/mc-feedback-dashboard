@@ -198,6 +198,10 @@ def create_app():
         from .api import register_api
         register_api(app)
 
+        # Fichiers du frontend SvelteKit (frontend/build)
+        from .spa import register_spa
+        register_spa(app)
+
         # Register the reevaluation module as a Blueprint
         from reevaluation_time_exercise.app import bp as reeval_bp
         app.register_blueprint(reeval_bp, url_prefix="/reeval")
