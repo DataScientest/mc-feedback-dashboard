@@ -150,7 +150,12 @@
 
 	@media (max-width: 560px) {
 		.bar-col {
-			display: none;
+			width: 80px;
+			padding-inline: var(--space-1);
+		}
+
+		.dt {
+			width: 44px;
 		}
 
 		.rk {

@@ -13,6 +13,7 @@
 	import Switch from '$components/Switch.svelte';
 	import GradeChip from '$components/GradeChip.svelte';
 	import StateBlock from '$components/StateBlock.svelte';
+	import Legend from '$components/Legend.svelte';
 	import Skeleton from '$components/Skeleton.svelte';
 	import SessionStrip from '$lib/charts/SessionStrip.svelte';
 
@@ -30,6 +31,9 @@
 			}))
 			.filter((g) => g.people.length)
 	);
+	const CAP = 15;
+	let open = $state<Record<string, boolean>>({});
+	const anchor = (role: string) => 'role-' + role.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-');
 	const total = $derived(groups.reduce((n, g) => n + g.people.length, 0));
 	const days = $derived(list.data?.active_window_days ?? 30);
 
@@ -70,24 +74,39 @@
 		/>
 	</Panel>
 {:else}
+	<div class="legend-row">
+		<p class="cap">Dix dernières sessions de chaque animateur : une barre par session, hauteur et couleur selon sa note d'animation (échelle de 1 à 5).</p>
+		<Legend />
+	</div>
+	{#if groups.length > 1}
+		<nav class="jump" aria-label="Aller à un rôle">
+			{#each groups as g (g.role)}<a href="#{anchor(g.role)}">{g.role} <span>{g.people.length}</span></a>{/each}
+		</nav>
+	{/if}
 	{#each groups as g (g.role)}
-		<section class="role" aria-labelledby="role-{g.role}">
-			<h2 id="role-{g.role}">{g.role} <span>{g.people.length}</span></h2>
+		{@const capped = !needle && g.people.length > CAP && !open[g.role]}
+		<section class="role" aria-labelledby={anchor(g.role)}>
+			<h2 id={anchor(g.role)}>{g.role} <span>{g.people.length}</span></h2>
 			<Panel>
 				<table>
 					<thead>
 						<tr>
 							<th scope="col">Animateur</th>
 							<th scope="col" class="strip-col">10 dernières sessions</th>
-							<th scope="col" class="r">Note sur {days} jours</th>
+							<th scope="col" class="r"><span aria-hidden="true">Note {days} j</span><span class="visually-hidden">Note sur {days} jours</span></th>
 						</tr>
 					</thead>
 					<tbody>
-						{#each g.people as a (a.email)}
+						{#each capped ? g.people.slice(0, CAP) : g.people as a (a.email)}
 							<tr class:inactive={!a.active}>
 								<th scope="row">
 									<a href="{base}/animateurs/{encodeURIComponent(a.email)}">{personLabel(a.email)}</a>
 									{#if !a.active}<span class="tag">sans session depuis {days} jours</span>{/if}
+									{#if a.recent_sessions.length}
+										<span class="mob-strip" aria-hidden="true">
+											<SessionStrip points={a.recent_sessions} compact height={18} label="" />
+										</span>
+									{/if}
 								</th>
 								<td class="strip-col">
 									{#if a.recent_sessions.length}
@@ -104,6 +123,11 @@
 						{/each}
 					</tbody>
 				</table>
+				{#if !needle && g.people.length > CAP}
+					<button class="more" type="button" aria-expanded={!capped} onclick={() => (open[g.role] = !open[g.role])}>
+						{capped ? `Voir les ${g.people.length - CAP} autres` : 'Réduire la liste'}
+					</button>
+				{/if}
 			</Panel>
 		</section>
 	{/each}
@@ -117,6 +141,77 @@
 	.count {
 		color: var(--muted);
 		font-size: var(--text-meta);
+	}
+
+	.legend-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2) var(--space-5);
+		margin-bottom: var(--space-4);
+	}
+
+	.cap {
+		color: var(--muted);
+		font-size: var(--text-caption);
+	}
+
+	.jump {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin-bottom: var(--space-6);
+	}
+
+	.jump a {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 28px;
+		padding: 0 var(--space-3);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius-md);
+		background: var(--surface);
+		color: var(--ink);
+		font-size: var(--text-meta);
+		text-decoration: none;
+	}
+
+	.jump a:hover {
+		border-color: var(--ink);
+	}
+
+	.jump a span {
+		color: var(--muted);
+	}
+
+	.more {
+		display: block;
+		width: 100%;
+		padding: var(--space-3) var(--space-5);
+		border: 0;
+		border-top: 1px solid var(--line);
+		border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+		background: none;
+		color: var(--ink);
+		font: 500 var(--text-meta) var(--font-body);
+		text-align: left;
+		text-decoration: underline;
+		text-decoration-color: var(--line-strong);
+		text-underline-offset: 3px;
+	}
+
+	.more:hover {
+		background: var(--ground);
+	}
+
+	.mob-strip {
+		display: none;
+	}
+
+	.role {
+		scroll-margin-top: var(--space-6);
 	}
 
 	.role + .role {
@@ -193,6 +288,12 @@
 	@media (max-width: 560px) {
 		.strip-col {
 			display: none;
+		}
+
+		.mob-strip {
+			display: block;
+			max-width: 160px;
+			margin-top: 6px;
 		}
 
 		th:first-child {

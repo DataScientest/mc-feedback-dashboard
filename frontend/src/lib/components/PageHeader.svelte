@@ -96,6 +96,7 @@
 	}
 
 	.sub {
+		max-width: 56ch;
 		margin-top: 6px;
 		color: var(--muted);
 	}

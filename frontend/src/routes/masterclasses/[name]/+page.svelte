@@ -169,7 +169,7 @@
 							learnerId={c.user_id}
 							meta={[
 								{ label: `Animé par ${personLabel(c.animator)}`, href: `${base}/animateurs/${encodeURIComponent(c.animator)}` },
-								...(c.animator_grade != null ? [{ label: `Note d'animation ${rawGrade(c.animator_grade)}/5` }] : [])
+								...(c.animator_grade != null ? [{ label: `Animation notée ${rawGrade(c.animator_grade)}/5` }] : [])
 							]}
 						/>
 					{/each}

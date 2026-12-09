@@ -20,6 +20,7 @@
 
 	let { comment, grade, gradeLabel, date, meetingId, meta = [], learner, learnerId }: Props = $props();
 	const b = $derived(grade == null ? null : band(grade));
+	const scope = $derived(/animation/i.test(gradeLabel) ? 'animation' : 'masterclass');
 	const NEXUS = 'https://nexus.datascientest.com';
 </script>
 
@@ -47,7 +48,7 @@
 	<div class="margin">
 		{#if b && grade != null}
 			<span class="g {b}" aria-label="{gradeLabel} : {rawGrade(grade)} sur 5">{rawGrade(grade)}<small>/5</small></span>
-			<span class="b {b}">{BAND_LABEL[b]}</span>
+			<span class="b {b}">{BAND_LABEL[b]}<span class="sc">&nbsp;· {scope}</span></span>
 		{:else}
 			<span class="g none">–</span>
 		{/if}
@@ -58,8 +59,9 @@
 <style>
 	.review {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) 148px;
-		gap: 0 var(--space-8);
+		grid-template-columns: minmax(0, 70ch) 168px;
+		justify-content: start;
+		gap: 0 var(--space-6);
 		padding: var(--space-3) var(--space-5) var(--space-4);
 	}
 
@@ -104,6 +106,7 @@
 		gap: 4px;
 		padding-left: var(--space-5);
 		border-left: 1px solid var(--lav);
+		align-self: stretch;
 	}
 
 	.g {
@@ -122,6 +125,11 @@
 	.b {
 		font-size: var(--text-caption);
 		font-weight: 600;
+	}
+
+	.sc {
+		color: var(--muted);
+		font-weight: 500;
 	}
 
 	.d {

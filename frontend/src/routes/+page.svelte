@@ -298,7 +298,7 @@
 		display: grid;
 		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
 		gap: var(--space-5);
-		align-items: start;
+		align-items: stretch;
 	}
 
 	.grid-2.even {

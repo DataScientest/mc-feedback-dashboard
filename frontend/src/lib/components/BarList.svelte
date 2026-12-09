@@ -8,13 +8,16 @@
 		rows,
 		nameHeader,
 		countUnit = ['session', 'sessions'],
-		limit
+		limit,
+		nowrapName = false
 	}: {
 		rows: { label: string; href?: string; average: number | null; count: number | null }[];
 		nameHeader: string;
 		countUnit?: [string, string];
 		/** Lignes visibles avant « Voir les N autres » */
 		limit?: number;
+		/** Noms courts : jamais coupés en milieu de mot */
+		nowrapName?: boolean;
 	} = $props();
 
 	let expanded = $state(false);
@@ -33,7 +36,7 @@
 	<tbody>
 		{#each shown as r (r.label)}
 			<tr>
-				<th scope="row">{#if r.href}<a href={r.href}>{r.label}</a>{:else}{r.label}{/if}</th>
+				<th scope="row" class:nowrap={nowrapName}>{#if r.href}<a href={r.href}>{r.label}</a>{:else}{r.label}{/if}</th>
 				<td class="bar-col"><ScoreBar value={r.average} /></td>
 				<td class="r v">{grade(r.average)}</td>
 				<td class="r c">{count(r.count)}</td>
@@ -72,6 +75,11 @@
 	tbody th {
 		font-weight: 500;
 		overflow-wrap: anywhere;
+	}
+
+	tbody th.nowrap {
+		overflow-wrap: normal;
+		white-space: nowrap;
 	}
 
 	th:first-child {
@@ -123,7 +131,8 @@
 
 	@media (max-width: 560px) {
 		.bar-col {
-			display: none;
+			width: 80px;
+			padding-inline: var(--space-2);
 		}
 
 		th:first-child {

@@ -44,6 +44,15 @@
 		font-weight: 500;
 	}
 
+	.items :global(.field label) {
+		font-size: var(--text-caption);
+		line-height: 1.4;
+	}
+
+	.items :global(.filter-label) {
+		line-height: 1.4;
+	}
+
 	.aside {
 		display: flex;
 		align-items: center;

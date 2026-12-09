@@ -48,3 +48,18 @@ test('le filtre de langue s’applique et reste choisi', async ({ page }) => {
 	await page.getByRole('button', { name: 'Toutes', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Toutes', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('changer un filtre ne compte pas une nouvelle visite, changer de page oui', async ({ page }) => {
+	const visits: string[] = [];
+	page.on('request', (r) => {
+		if (r.method() === 'POST' && r.url().endsWith('/api/v1/visit')) visits.push(r.postDataJSON().path);
+	});
+	await page.goto('/commentaires');
+	await expect.poll(() => visits.length).toBe(1);
+	await page.getByRole('button', { name: '90 j' }).click();
+	await page.getByRole('button', { name: '4 sur 5' }).click();
+	await expect(page).toHaveURL(/jours=90/);
+	await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Classement' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Classement' })).toBeVisible();
+	await expect.poll(() => visits).toEqual(['/commentaires', '/classement']);
+});

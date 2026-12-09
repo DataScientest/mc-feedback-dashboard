@@ -26,6 +26,7 @@
 		...(list.data?.poles ?? []).map((p) => ({ name: p.pole, average: p.average, items: p.masterclasses.filter(match) })),
 		{ name: 'Autres masterclasses', average: null, items: (list.data?.others ?? []).filter(match) }
 	].filter((g) => g.items.length));
+	const CAP = 15;
 	const total = $derived(groups.reduce((n, g) => n + g.items.length, 0));
 
 	const rows = (items: McListItem[]) =>
@@ -66,14 +67,19 @@
 	</Panel>
 {:else}
 	<div class="legend"><Legend /></div>
-	{#each groups as g (g.name)}
-		<section class="pole" aria-labelledby="pole-{g.name}">
+	{#if groups.length > 1}
+		<nav class="jump" aria-label="Aller à un pôle">
+			{#each groups as g, i (g.name)}<a href="#pole-{i}">{g.name} <span>{g.items.length}</span></a>{/each}
+		</nav>
+	{/if}
+	{#each groups as g, i (g.name)}
+		<section class="pole" aria-labelledby="pole-{i}">
 			<div class="pole-h">
-				<h2 id="pole-{g.name}">{g.name} <span>{g.items.length}</span></h2>
+				<h2 id="pole-{i}">{g.name} <span>{g.items.length}</span></h2>
 				{#if g.average != null}<p>Moyenne du pôle <GradeChip value={g.average} /></p>{/if}
 			</div>
 			<Panel>
-				<div class="pad-top"><BarList nameHeader="Masterclass" rows={rows(g.items)} /></div>
+				<div class="pad-top"><BarList nameHeader="Masterclass" limit={needle ? undefined : CAP} rows={rows(g.items)} /></div>
 			</Panel>
 		</section>
 	{/each}
@@ -91,6 +97,39 @@
 
 	.legend {
 		margin-bottom: var(--space-5);
+	}
+
+	.jump {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin-bottom: var(--space-6);
+	}
+
+	.jump a {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 28px;
+		padding: 0 var(--space-3);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius-md);
+		background: var(--surface);
+		color: var(--ink);
+		font-size: var(--text-meta);
+		text-decoration: none;
+	}
+
+	.jump a:hover {
+		border-color: var(--ink);
+	}
+
+	.jump a span {
+		color: var(--muted);
+	}
+
+	.pole {
+		scroll-margin-top: var(--space-6);
 	}
 
 	.pole + .pole {

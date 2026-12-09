@@ -51,8 +51,10 @@
 	}
 
 	// Le chargement initial est compté après la lecture de la session (onMount)
-	afterNavigate(({ to, type }) => {
-		if (type !== 'enter' && to) recordVisit(to.route.id, to.params, to.url.pathname);
+	// Un filtre (URL réécrite) ou une ancre sur la même page n'est pas une nouvelle visite
+	afterNavigate(({ from, to, type }) => {
+		if (type === 'enter' || !to || from?.url.pathname === to.url.pathname) return;
+		recordVisit(to.route.id, to.params, to.url.pathname);
 	});
 
 	// Thème saisonnier : chargé à la demande, aucun octet quand il est désactivé

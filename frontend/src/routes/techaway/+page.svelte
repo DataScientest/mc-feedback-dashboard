@@ -21,9 +21,11 @@
 	const tpCount = $derived(
 		Math.max(0, ...verticals.flatMap((v) => v.levels.flatMap((l) => l.tps.map((t) => t.tp))))
 	);
-	const tps = $derived(Array.from({ length: tpCount }, (_, i) => i + 1));
 	// Données partielles : des avis TechAway existent mais aucun n'est rattaché à un TP
 	const noTpData = $derived(verticals.every((v) => v.levels.every((l) => l.tps.every((t) => t.grades === 0))));
+
+	// Sans aucune donnée par TP, on ne montre pas un mur de cases vides : niveaux seulement
+	const tps = $derived(noTpData ? [] : Array.from({ length: tpCount }, (_, i) => i + 1));
 
 	const loaded = firstLoad(() => [ta]);
 </script>
@@ -108,6 +110,7 @@
 		<Panel title="Par verticale" headingLevel={2}>
 			<p class="cap">Moyenne de toutes les réponses, échelle fixe de 1 à 5</p>
 			<BarList
+				nowrapName
 				nameHeader="Verticale"
 				countUnit={['niveau', 'niveaux']}
 				rows={verticals.map((v) => ({ label: v.name, average: v.average, count: v.levels.length }))}
