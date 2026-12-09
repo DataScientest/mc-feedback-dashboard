@@ -19,11 +19,13 @@ Sécurité :
 """
 
 import hmac
+import json
+import logging
 import math
 import os
 import secrets
 import threading
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 
 import pandas as pd
@@ -961,6 +963,49 @@ def slack_send():
         send(routes._load_df())
         audit_log("slack_message_sent", action)
     return ok({"action": action, "channel": config.SLACK_CHANNEL, "sent": True})
+
+
+# --- Pages vues ---------------------------------------------------------------------------------
+
+# Route de l'application -> (endpoint historique, paramètre d'URL) : `make visits`
+# (backend/visit_stats.py) garde les mêmes libellés qu'avec les pages Jinja.
+VISIT_ROUTES = {
+    "/": ("main.dashboard", None),
+    "/commentaires": ("main.commentaires", None),
+    "/classement": ("main.leaderboard", None),
+    "/animateurs": ("main.animateurs", None),
+    "/animateurs/[email]": ("main.animateur_detail", ("email", "animateur")),
+    "/masterclasses": ("main.masterclasses", None),
+    "/masterclasses/[name]": ("main.masterclass_detail", ("name", "masterclass")),
+    "/techaway": ("main.techaway", None),
+    "/slack": ("main.slack_bot", None),
+    "/importer": ("main.upload_files", None),
+}
+
+
+@bp.post("/visit")
+@limiter.limit("120 per minute")
+@api_view
+def visit():
+    """Une navigation dans l'application, consignée comme l'était une page vue."""
+    data = request.get_json(silent=True) or {}
+    known = VISIT_ROUTES.get(str(data.get("route") or ""))
+    if known is None:
+        return ("", 204)
+    endpoint, param = known
+    args = {}
+    if param:
+        value = (data.get("params") or {}).get(param[0])
+        if not isinstance(value, str) or not value or len(value) > 300:
+            return ("", 204)
+        args[param[1]] = value
+    logging.getLogger("visits").info(json.dumps({
+        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "endpoint": endpoint,
+        "path": str(data.get("path") or "")[:500],
+        "args": args,
+    }, ensure_ascii=False))
+    return ("", 204)
 
 
 def register_api(app):

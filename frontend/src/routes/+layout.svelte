@@ -6,10 +6,10 @@
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
 	import { base } from '$app/paths';
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { app } from '$lib/app-state.svelte';
-	import { setUnauthorizedHandler } from '$lib/api';
+	import { api, setUnauthorizedHandler } from '$lib/api';
 	import Shell from '$components/Shell.svelte';
 	import Toaster from '$components/Toaster.svelte';
 	import CredentialsDialog from '$components/CredentialsDialog.svelte';
@@ -34,7 +34,19 @@
 		});
 		const session = await app.loadSession();
 		if (session && !session.authenticated) toLogin();
+		else recordVisit(page.route.id, page.params, page.url.pathname);
 		ready = true;
+	});
+
+	// Pages vues pour `make visits` : une navigation = une visite, chargement initial compris
+	function recordVisit(route: string | null | undefined, params: Partial<Record<string, string>> | null | undefined, path: string) {
+		if (!route || !app.session?.authenticated) return;
+		api.post('/visit', { route, params, path }).catch(() => {});
+	}
+
+	// Le chargement initial est compté après la lecture de la session (onMount)
+	afterNavigate(({ to, type }) => {
+		if (type !== 'enter' && to) recordVisit(to.route.id, to.params, to.url.pathname);
 	});
 
 	// Thème saisonnier : chargé à la demande, aucun octet quand il est désactivé

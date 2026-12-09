@@ -95,11 +95,6 @@ def create_app():
 
     @app.errorhandler(429)
     def _too_many_requests(e):
-        if request.endpoint == "main.login":
-            return render_template(
-                "login.html",
-                error="Trop de tentatives de connexion. Réessayez dans une minute.",
-            ), 429
         if request.path.startswith("/api/v1/"):
             return jsonify({"error": {
                 "code": "rate_limited",

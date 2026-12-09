@@ -1,8 +1,8 @@
 import adapter from '@sveltejs/adapter-static';
 
-// Chemin de service de l'application. Pendant la migration, la nouvelle
-// interface vit sous /v2 à côté des pages Jinja ; BASE_PATH='' à la bascule.
-const base = process.env.BASE_PATH ?? '/v2';
+// Chemin de service de l'application : la racine du site par défaut
+// (Flask sert le build depuis app/spa.py).
+const base = process.env.BASE_PATH ?? '';
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {

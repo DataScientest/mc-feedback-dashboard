@@ -13,8 +13,8 @@ from flask import Blueprint, abort, current_app, make_response, send_file
 
 SPA_DIR = Path(os.getenv("SPA_BUILD_DIR", Path(__file__).resolve().parent.parent / "frontend" / "build"))
 
-# Préfixe des URL de la nouvelle interface pendant la migration
-SPA_BASE = "/v2"
+# Adresses réservées au serveur : jamais servies par l'application
+_RESERVED = ("api/", "reeval", "static/")
 
 bp = Blueprint("spa", __name__)
 
@@ -36,10 +36,12 @@ def _with_headers(response, immutable=False):
     return response
 
 
-@bp.route(SPA_BASE, defaults={"path": ""})
-@bp.route(f"{SPA_BASE}/", defaults={"path": ""})
-@bp.route(f"{SPA_BASE}/<path:path>")
+@bp.route("/", defaults={"path": ""})
+@bp.route("/<path:path>")
 def serve(path):
+    # Une adresse d'API ou de module inconnue reste une 404 du serveur
+    if path.startswith(_RESERVED):
+        abort(404)
     root = SPA_DIR.resolve()
     entry = root / "200.html"
     if not entry.is_file():

@@ -27,6 +27,9 @@ def record_visit(response):
             and response.status_code == 200
             and response.mimetype == "text/html"
             and request.endpoint
+            # La coquille de l'application SvelteKit : ses navigations sont
+            # consignées par POST /api/v1/visit, sans doublon ici.
+            and not request.endpoint.startswith("spa.")
         ):
             _visits_logger.info(json.dumps({
                 "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
