@@ -71,7 +71,9 @@ def test_unknown_api_path_stays_a_json_404(client, build, logged_in):
 
 def test_missing_build_is_a_503(client, tmp_path, monkeypatch):
     monkeypatch.setattr(spa, "SPA_DIR", tmp_path / "absent")
-    assert client.get("/").status_code == 503
+    resp = client.get("/")
+    assert resp.status_code == 503
+    assert "Interface indisponible" in resp.get_data(as_text=True)
 
 
 # --- Anciennes adresses -------------------------------------------------------------------

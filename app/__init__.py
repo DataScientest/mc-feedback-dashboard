@@ -136,6 +136,14 @@ def create_app():
             "Cette adresse ne correspond à aucune page du dashboard.",
         )
 
+    @app.errorhandler(503)
+    def _unavailable(e):
+        return _error_page(
+            503,
+            "Interface indisponible",
+            "L'interface n'est pas installée sur ce serveur. Reconstruisez l'image (voir DEPLOYMENT.md).",
+        )
+
     @app.errorhandler(500)
     @app.errorhandler(Exception)
     def _unhandled(e):
