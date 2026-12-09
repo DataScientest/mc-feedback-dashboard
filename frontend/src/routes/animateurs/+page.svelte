@@ -123,12 +123,6 @@
 		margin-top: var(--space-8);
 	}
 
-	/* Sections hors écran : mise en page et rendu différés jusqu'au défilement */
-	.role {
-		content-visibility: auto;
-		contain-intrinsic-size: auto 640px;
-	}
-
 	h2 {
 		margin-bottom: var(--space-3);
 		font-size: var(--text-section);

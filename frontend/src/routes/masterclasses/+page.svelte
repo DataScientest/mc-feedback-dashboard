@@ -97,12 +97,6 @@
 		margin-top: var(--space-8);
 	}
 
-	/* Sections hors écran : mise en page et rendu différés jusqu'au défilement */
-	.pole {
-		content-visibility: auto;
-		contain-intrinsic-size: auto 640px;
-	}
-
 	.pole-h {
 		display: flex;
 		flex-wrap: wrap;
