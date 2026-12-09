@@ -73,6 +73,13 @@
 		font-size: var(--text-caption);
 	}
 
+	/* Cibles de 24 px au moins (WCAG 2.2, critère 2.5.8) */
+	.who > :global(*) {
+		display: inline-flex;
+		align-items: center;
+		min-height: 24px;
+	}
+
 	.who a {
 		color: var(--muted);
 	}

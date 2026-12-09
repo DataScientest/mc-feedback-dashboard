@@ -38,7 +38,8 @@
 	{#if empty}
 		<p class="empty">{emptyText}</p>
 	{:else if showTable}
-		<div class="table-wrap">{@render table()}</div>
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div class="table-wrap" tabindex="0" role="region" aria-label="{title} : tableau">{@render table()}</div>
 	{:else}
 		{@render chart()}
 	{/if}

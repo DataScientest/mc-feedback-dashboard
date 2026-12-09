@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { PASSWORD, watchConsole } from './helpers';
 
@@ -5,6 +6,8 @@ test('un visiteur non connecté est envoyé vers la connexion puis ramené à sa
 	await page.goto('/classement?min=10');
 	await expect(page).toHaveURL(/\/connexion\?suite=%2Fclassement%3Fmin%3D10$/);
 	await expect(page.getByRole('heading', { name: 'Se connecter' })).toBeVisible();
+	const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+	expect(axe.violations.map((v) => v.id)).toEqual([]);
 
 	// Champs vides : message en français, aucun appel réseau nécessaire
 	await page.getByRole('button', { name: 'Se connecter' }).click();

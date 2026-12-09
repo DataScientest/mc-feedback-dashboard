@@ -58,7 +58,9 @@
 					Les moyennes par verticale ci-contre portent sur les autres avis classés dans ces verticales.
 				</p>
 			{/if}
-			<div class="scroll">
+			<!-- Zone défilante en mobile : atteignable au clavier pour défiler -->
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<div class="scroll" tabindex="0" role="region" aria-label="Notes par niveau et TP">
 				<table class="heat">
 					<caption class="visually-hidden">
 						Note moyenne du contenu par verticale, niveau et TP. Les cases vides n'ont reçu aucune réponse.

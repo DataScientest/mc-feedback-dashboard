@@ -27,10 +27,10 @@
 		white-space: nowrap;
 	}
 
+	/* Même encre que la note : le contraste AA tient sur chaque teinte */
 	small {
-		font-size: 0.7rem;
+		font-size: var(--text-caption);
 		font-weight: 500;
-		opacity: 0.8;
 	}
 
 	.crit {

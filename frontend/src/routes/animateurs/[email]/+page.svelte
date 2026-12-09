@@ -216,7 +216,8 @@
 	<Section title="Sessions" note="{plural(d.sessions.length, 'session', 'sessions')} sur les {d.window.days} derniers jours, note d'animation">
 		<Panel>
 			{#if d.sessions.length}
-				<div class="scroll"><SessionTable rows={d.sessions} /></div>
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<div class="scroll" tabindex="0" role="region" aria-label="Sessions de la période"><SessionTable rows={d.sessions} /></div>
 			{:else}
 				<StateBlock kind="empty" title="Aucune session sur cette période" compact />
 			{/if}
