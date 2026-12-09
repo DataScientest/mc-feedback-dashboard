@@ -23,6 +23,11 @@
 	let failure = $state<{ message: string; rejected: UploadResult['rejected'] } | null>(null);
 	const chosen = $derived(Object.values(files).filter(Boolean).length);
 
+	const fileSize = (bytes: number) =>
+		bytes < 1048576
+			? `${Math.max(1, Math.round(bytes / 1024))} Ko`
+			: `${(bytes / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`;
+
 	function pick(field: Field, input: HTMLInputElement) {
 		const file = input.files?.[0];
 		if (!file) return;
@@ -91,7 +96,7 @@
 								<Icon name={f ? 'file' : 'upload'} size={16} />
 								<span class="txt">
 									<b>{s.lang}</b>
-									<small>{f ? `${f.name} · ${(f.size / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo` : 'Choisir un fichier .csv'}</small>
+									<small>{f ? `${f.name} · ${fileSize(f.size)}` : 'Choisir un fichier .csv'}</small>
 								</span>
 							</label>
 							{#if f}

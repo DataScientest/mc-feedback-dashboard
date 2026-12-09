@@ -43,7 +43,7 @@
 		<Nav />
 		<p class="foot">
 			{#if app.session?.has_data && app.session.last_update}
-				Données du<br /><b>{dayTime(app.session.last_update)}</b>
+				Données du <b class="date">{dayTime(app.session.last_update)}</b>
 			{:else}
 				Aucune donnée importée
 			{/if}
@@ -142,6 +142,11 @@
 		color: var(--rail-muted);
 		font-size: var(--text-caption);
 		line-height: 1.5;
+	}
+
+	/* Date à la ligne, l'espace reste dans le texte lu */
+	.foot .date {
+		display: block;
 	}
 
 	.foot b {
