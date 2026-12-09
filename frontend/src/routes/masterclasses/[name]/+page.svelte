@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { base } from '$app/paths';
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api } from '$lib/api';
 	import { resource } from '$lib/resource.svelte';
@@ -23,6 +24,12 @@
 	const name = $derived(page.params.name ?? '');
 	let days = $state(readInt('jours', 30, [30, 90, 180, 365]));
 	let negativeOnly = $state(page.url.searchParams.get('negatifs') === '1');
+	// La page est réutilisée d'une fiche à l'autre et au retour arrière : relire l'URL
+	afterNavigate(({ from, to }) => {
+		if (from?.url.pathname === to?.url.pathname) return;
+		days = readInt('jours', 30, [30, 90, 180, 365]);
+		negativeOnly = page.url.searchParams.get('negatifs') === '1';
+	});
 	let animWindow = $state<'all' | '30d'>('all');
 
 	const detail = resource(

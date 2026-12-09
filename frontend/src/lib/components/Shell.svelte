@@ -25,9 +25,11 @@
 		menu.close();
 	}
 
-	afterNavigate(() => {
+	afterNavigate(({ from, to }) => {
 		if (menu?.open) menu.close();
-		// Le focus revient en haut du contenu après un changement de page
+		// Le focus revient en haut du contenu après un changement de page,
+		// jamais après un filtre (même page, URL réécrite) : il reste sur le contrôle
+		if (from?.url.pathname === to?.url.pathname) return;
 		document.getElementById('contenu')?.focus({ preventScroll: true });
 	});
 </script>
