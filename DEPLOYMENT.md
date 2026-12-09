@@ -130,6 +130,7 @@ CREDENTIALS_KEY=see-below
 
   Keep it stable across deployments: if it changes, the stored credentials can no longer be decrypted and someone must log in again. (If omitted, the app generates one and appends it to `.env` on first use.)
 - `ENFORCE_HTTPS=true`: **only when serving HTTPS with a domain** (see Step 5). Do NOT set it in HTTP mode - the app would redirect to a port 443 that answers nothing.
+- `SEASONAL_THEME` (optional): `christmas` (the default) turns on the Christmas theme; set it empty (`SEASONAL_THEME=`) to turn it off. When it is off, no theme file is downloaded by the browser. Takes effect on restart, no rebuild needed.
 
 Save and exit (`Ctrl+O`, `Enter`, `Ctrl+X`).
 
@@ -152,6 +153,21 @@ By default the stack serves plain HTTP through nginx (`deploy/nginx.http.conf`) 
 ## Step 6: Build and Run
 
 Start the application using Docker Compose. This will build the image and start the container in detached mode.
+
+The `Dockerfile` has two stages:
+
+1. **frontend** (`node:22-alpine`): `npm ci` then `npm run build` in `frontend/`, which compiles the interface to static files.
+2. **runtime** (`python:3.11-slim`): the Python app plus the compiled files copied to `frontend/build`. Node is not in the final image.
+
+Flask serves the interface (`app/spa.py`) and the JSON API (`/api/v1`); nginx compresses JS, CSS and JSON (gzip). Hashed files under `/_app/immutable/` are cached for a year by browsers; `index`/fallback pages are always revalidated, so a new deployment is picked up on the next page load.
+
+The frontend build needs roughly 1 GB of memory. On a small instance (t2/t3.micro), add swap before the first build if it fails with `Killed` or exit code 137:
+
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
 
 ```bash
 docker compose up -d --build
@@ -185,13 +201,19 @@ To update the bot with the latest code from GitHub:
     docker compose up -d --build
     ```
 
-    This ensures the new code is packaged into the container and the service is restarted with minimal downtime.
+    This ensures the new code is packaged into the container and the service is restarted with minimal downtime. The interface is rebuilt as part of the image; nothing to run by hand.
+
+    Old bookmarks keep working: `/dashboard`, `/leaderboard`, `/slack_bot`, `/upload`, `/login`, `/animateur/<email>` and `/masterclass/<name>` redirect to the new pages. Page-view history (`make visits`) continues under the same page names.
 
 ## Troubleshooting
 
 - **Permission Denied**: Ensure you added your user to the `docker` group and re-logged in.
 - **Port Issues**: Ensure the Security Group for your EC2 instance allows Inbound traffic on Ports 80 **and 443** (nginx terminates TLS and proxies to the app on the internal Docker network).
 - **Logs**: application logs are persisted on the host in `logs/app.log`, and an audit trail of sensitive actions (logins, data refreshes, Slack sends) in `logs/audit.log`.
+
+### "Interface indisponible" (503) on every page
+
+The image was built without the interface, or the app runs outside Docker without a build. With Docker, rebuild: `docker compose up -d --build` and check the `frontend` stage in the build output. Outside Docker: `cd frontend && npm ci && npm run build`.
 
 ### 502 Bad Gateway after a reboot
 
