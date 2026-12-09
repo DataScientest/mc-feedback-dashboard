@@ -237,7 +237,9 @@
 		padding-top: var(--space-4);
 	}
 
+	/* Bloc de référence : les libellés masqués restent dans la zone défilante */
 	.scroll {
+		position: relative;
 		max-height: 480px;
 		overflow: auto;
 	}

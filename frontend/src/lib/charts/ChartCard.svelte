@@ -102,6 +102,7 @@
 	}
 
 	.table-wrap {
+		position: relative;
 		max-height: 320px;
 		overflow: auto;
 	}

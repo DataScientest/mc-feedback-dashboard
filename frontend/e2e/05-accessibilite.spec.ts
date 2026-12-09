@@ -21,7 +21,7 @@ for (const width of [1440, 390]) {
 		test.use({ viewport: { width, height: 900 } });
 
 		for (const path of PAGES) {
-			test(`aucune violation axe sur ${path}`, async ({ page }) => {
+			test(`aucune violation axe ni débordement sur ${path}`, async ({ page }) => {
 				await page.goto(path);
 				await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 				await page.waitForLoadState('networkidle');
@@ -32,6 +32,9 @@ for (const width of [1440, 390]) {
 					(v) => `${v.id} (${v.impact}) : ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`
 				);
 				expect(summary, summary.join('\n')).toEqual([]);
+				// Aucun défilement horizontal de la page, à toutes les largeurs
+				const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+				expect(overflow).toBeLessThanOrEqual(0);
 			});
 		}
 	});
