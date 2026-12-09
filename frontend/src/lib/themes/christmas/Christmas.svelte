@@ -10,7 +10,9 @@
 	 *   l'utilisateur est gardé dans localStorage.
 	 */
 	import { onMount } from 'svelte';
-	import './christmas.css';
+	// Feuille en chaîne, injectée au montage : un import CSS classique serait
+	// préchargé par SvelteKit dans toutes les pages, thème actif ou non.
+	import css from './christmas.css?inline';
 
 	const STORAGE_KEY = 'seasonal-theme:snow';
 	const MAX_FLAKES = 60;
@@ -23,6 +25,10 @@
 
 	onMount(() => {
 		const root = document.documentElement;
+		const sheet = document.createElement('style');
+		sheet.dataset.theme = 'christmas';
+		sheet.textContent = css;
+		document.head.append(sheet);
 		root.dataset.theme = 'christmas';
 		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -261,6 +267,7 @@
 
 		return () => {
 			delete root.dataset.theme;
+			sheet.remove();
 			observer.disconnect();
 			stopSnow(true);
 			canvas?.remove();
