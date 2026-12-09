@@ -31,7 +31,9 @@ export function count(value: number | null | undefined): string {
 /** Dates ISO renvoyées par l'API ; null (dont 1970-01-01) n'est jamais affiché */
 export function parseDate(iso: string | null | undefined): Date | null {
 	if (!iso) return null;
-	const d = new Date(iso);
+	// « AAAA-MM-JJ » seul serait lu comme minuit UTC : la veille à l'ouest de l'UTC
+	const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+	const d = ymd ? new Date(Number(ymd[1]!), Number(ymd[2]!) - 1, Number(ymd[3]!)) : new Date(iso);
 	return Number.isNaN(d.getTime()) || d.getFullYear() < 2000 ? null : d;
 }
 

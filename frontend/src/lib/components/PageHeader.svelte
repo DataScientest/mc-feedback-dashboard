@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { base } from '$app/paths';
 	import { app } from '$lib/app-state.svelte';
 	import { dayTime } from '$lib/format';
 	import Button from './Button.svelte';
@@ -26,7 +25,7 @@
 			<nav aria-label="Fil d'Ariane">
 				<ol>
 					{#each crumbs as c (c.label)}
-						<li>{#if c.href}<a href="{base}{c.href}">{c.label}</a>{:else}{c.label}{/if}</li>
+						<li>{#if c.href}<a href={c.href}>{c.label}</a>{:else}{c.label}{/if}</li>
 					{/each}
 				</ol>
 			</nav>

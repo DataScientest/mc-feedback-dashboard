@@ -57,7 +57,13 @@ class AppState {
 				return;
 			}
 			toasts.push(target === 'data' ? 'Actualisation des données lancée.' : 'Téléchargement des données TechAway lancé.');
+			// Un état « running » laissé par un worker arrêté ne doit pas faire tourner le bouton sans fin
+			const deadline = Date.now() + 15 * 60_000;
 			while (state.status === 'running') {
+				if (Date.now() > deadline) {
+					toasts.error("L'actualisation ne répond plus. Réessayez plus tard ou consultez les journaux du serveur.");
+					return;
+				}
 				await new Promise((r) => setTimeout(r, 2000));
 				state = await api.get<RefreshState>(`/refresh/${target}`);
 			}

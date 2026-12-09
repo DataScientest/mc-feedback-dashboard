@@ -29,7 +29,7 @@
 		{
 			action: 'bad',
 			title: 'Sessions peu appréciées',
-			what: 'Liste les sessions de la semaine dont la masterclass a reçu une note moyenne de 3 ou moins.'
+			what: 'Liste les sessions de la semaine dont la masterclass a reçu une note moyenne sous 4,0.'
 		}
 	];
 

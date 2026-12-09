@@ -4,7 +4,7 @@ import { page } from '$app/state';
 
 export function readInt(name: string, fallback: number, allowed?: number[]): number {
 	const raw = Number(page.url.searchParams.get(name));
-	if (!Number.isFinite(raw) || raw <= 0 && fallback > 0) return fallback;
+	if (!Number.isInteger(raw) || raw <= 0 && fallback > 0) return fallback;
 	if (allowed && !allowed.includes(raw)) return fallback;
 	return raw;
 }
