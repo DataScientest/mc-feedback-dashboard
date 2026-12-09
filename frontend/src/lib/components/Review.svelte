@@ -15,9 +15,10 @@
 		meetingId?: string | null;
 		meta?: { label: string; href?: string }[];
 		learner?: string | null;
+		learnerId?: string | null;
 	}
 
-	let { comment, grade, gradeLabel, date, meetingId, meta = [], learner }: Props = $props();
+	let { comment, grade, gradeLabel, date, meetingId, meta = [], learner, learnerId }: Props = $props();
 	const b = $derived(grade == null ? null : band(grade));
 	const NEXUS = 'https://nexus.datascientest.com';
 </script>
@@ -29,7 +30,13 @@
 			{#each meta as m (m.label)}
 				{#if m.href}<a href={m.href}>{m.label}</a>{:else}<span>{m.label}</span>{/if}
 			{/each}
-			{#if learner}<span>Apprenant : {learner}</span>{/if}
+			{#if learner && learnerId}
+				<a class="ext" href="{NEXUS}/user/{encodeURIComponent(learnerId)}" target="_blank" rel="noopener noreferrer">
+					Apprenant : {learner}<Icon name="external" size={12} /><span class="visually-hidden"> (profil Nexus, nouvel onglet)</span>
+				</a>
+			{:else if learner}
+				<span>Apprenant : {learner}</span>
+			{/if}
 			{#if meetingId}
 				<a class="ext" href="{NEXUS}/meeting/{meetingId}" target="_blank" rel="noopener noreferrer">
 					Session sur Nexus<Icon name="external" size={12} /><span class="visually-hidden"> (nouvel onglet)</span>

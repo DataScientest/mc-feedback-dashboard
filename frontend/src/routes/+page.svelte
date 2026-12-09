@@ -123,6 +123,7 @@
 								date={c.date}
 								meetingId={c.meeting_id}
 								learner={c.user_fullname}
+								learnerId={c.user_id}
 								meta={[{ label: `Animé par ${personLabel(c.animator)}`, href: `${base}/animateurs/${encodeURIComponent(c.animator)}` }]}
 							/>
 						{/each}

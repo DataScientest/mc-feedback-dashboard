@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Sessions d'une fiche, de la plus récente à la plus ancienne
-	import { count, day } from '$lib/format';
+	import { base } from '$app/paths';
+	import { count, day, rawGrade } from '$lib/format';
 	import type { SessionRow } from '$lib/types';
 	import GradeChip from './GradeChip.svelte';
 
@@ -15,6 +16,7 @@
 			{#if showMasterclass}<th scope="col">Masterclass</th>{/if}
 			<th scope="col" class="r">Note</th>
 			<th scope="col" class="r">Avis</th>
+			<th scope="col">Notes</th>
 			<th scope="col"><span class="visually-hidden">Lien Nexus</span></th>
 		</tr>
 	</thead>
@@ -22,9 +24,10 @@
 		{#each rows as s (s.meeting_id)}
 			<tr>
 				<td class="nowrap">{day(s.date)}</td>
-				{#if showMasterclass}<td>{s.masterclass}</td>{/if}
+				{#if showMasterclass}<td><a href="{base}/masterclasses/{encodeURIComponent(s.masterclass)}">{s.masterclass}</a></td>{/if}
 				<td class="r"><GradeChip value={s.average} /></td>
 				<td class="r">{count(s.grades)}</td>
+				<td class="notes">{s.notes.filter((n) => n != null).map((n) => rawGrade(n)).join(' ')}</td>
 				<td class="r">
 					<a href="{NEXUS}/meeting/{s.meeting_id}" target="_blank" rel="noopener noreferrer"
 						>Nexus<span class="visually-hidden"> : session du {day(s.date)} (nouvel onglet)</span></a
@@ -38,6 +41,14 @@
 <style>
 	table {
 		font-size: var(--text-table);
+	}
+
+	/* Notes individuelles : chiffres alignés, sans retour à la ligne */
+	.notes {
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+		word-spacing: 0.2em;
+		white-space: nowrap;
 	}
 
 	th,

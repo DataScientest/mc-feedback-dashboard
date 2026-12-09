@@ -15,6 +15,11 @@
 		{ field: 'ta_file_fr', group: 'TechAway', lang: 'Français' },
 		{ field: 'ta_file_en', group: 'TechAway', lang: 'Anglais' }
 	] as const;
+	// Où trouver chaque export dans Nexus
+	const SOURCES: Record<string, string> = {
+		Masterclasses: 'post_meeting_masterclass',
+		TechAway: 'techaway_post_tp'
+	};
 	type Field = (typeof SLOTS)[number]['field'];
 
 	let files = $state<Partial<Record<Field, File>>>({});
@@ -88,6 +93,7 @@
 			{#each ['Masterclasses', 'TechAway'] as group (group)}
 				<fieldset>
 					<legend>{group}</legend>
+					<p class="source">Nexus › Insights › Surveys › <code>{SOURCES[group]}</code></p>
 					{#each SLOTS.filter((s) => s.group === group) as s (s.field)}
 						{@const f = files[s.field]}
 						<div class="slot" class:filled={!!f}>
@@ -180,6 +186,17 @@
 		color: var(--ink-2);
 		font-size: var(--text-meta);
 		font-weight: 600;
+	}
+
+	.source {
+		margin: 0 0 var(--space-3);
+		color: var(--muted);
+		font-size: var(--text-caption);
+	}
+
+	.source code {
+		font-family: var(--font-mono);
+		color: var(--ink-2);
 	}
 
 	.slot {

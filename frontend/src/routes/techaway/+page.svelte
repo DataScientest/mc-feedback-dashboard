@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { base } from '$app/paths';
 	import { api } from '$lib/api';
 	import { app } from '$lib/app-state.svelte';
 	import { firstLoad, resource } from '$lib/resource.svelte';
@@ -86,8 +87,10 @@
 									{#each tps as tp (tp)}
 										{@const cell = l.tps.find((t) => t.tp === tp)}
 										{#if cell && cell.average != null}
-											<td class={band(cell.average)} title="{cell.masterclass} · {count(cell.grades)} notes · {BAND_LABEL[band(cell.average)]}">
-												{grade(cell.average)}<span class="visually-hidden">, {BAND_LABEL[band(cell.average)]}, {count(cell.grades)} notes</span>
+											<td class={band(cell.average)}>
+												<a href="{base}/masterclasses/{encodeURIComponent(cell.masterclass)}" title="{cell.masterclass} · {count(cell.grades)} notes · {BAND_LABEL[band(cell.average)]}"
+													>{grade(cell.average)}<span class="visually-hidden">, {BAND_LABEL[band(cell.average)]}, {count(cell.grades)} notes, TP {tp} : voir la masterclass</span></a
+												>
 											</td>
 										{:else}
 											<td class="na"><span aria-hidden="true">–</span><span class="visually-hidden">aucune réponse</span></td>
@@ -168,6 +171,21 @@
 		border-radius: var(--radius-sm);
 		font-weight: 600;
 		text-align: center;
+	}
+
+	/* Toute la case mène à la fiche du TP, dans l'encre de sa teinte */
+	.heat td a {
+		display: grid;
+		place-items: center;
+		min-height: 34px;
+		border-radius: inherit;
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.heat td a:hover {
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 
 	.crit {

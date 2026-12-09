@@ -66,6 +66,15 @@
 							? `30 jours : ${s.rank_30d}e sur ${s.ranked_30d}`
 							: 'aucune session sur 30 jours'
 			},
+			d.best_masterclass
+				? {
+						label: 'Masterclass la mieux notée',
+						value: d.best_masterclass.name,
+						small: true,
+						chip: d.best_masterclass.average,
+						note: d.best_masterclass.sessions != null ? `sur ${plural(d.best_masterclass.sessions, 'session', 'sessions')}` : undefined
+					}
+				: { label: 'Masterclass la mieux notée', value: '–', small: true },
 			d.worst_masterclass
 				? {
 						label: 'Masterclass la moins bien notée',
@@ -202,6 +211,7 @@
 							date={c.date}
 							meetingId={c.meeting_id}
 							learner={c.user_fullname}
+							learnerId={c.user_id}
 							meta={[
 								{ label: c.masterclass, href: `${base}/masterclasses/${encodeURIComponent(c.masterclass)}` },
 								...(c.content_grade != null ? [{ label: `Masterclass notée ${rawGrade(c.content_grade)}/5` }] : [])

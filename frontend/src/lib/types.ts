@@ -100,6 +100,8 @@ export interface SessionRow {
 	masterclass: string;
 	average: number | null;
 	grades: number | null;
+	/** Notes individuelles de la session */
+	notes: (number | null)[];
 }
 
 export interface Review {
