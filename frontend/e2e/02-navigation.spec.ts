@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { watchConsole } from './helpers';
+import { ensureLoggedIn, watchConsole } from './helpers';
+
+test.beforeAll(async ({ request }) => ensureLoggedIn(request));
 
 const PAGES = [
 	['Commentaires', 'Commentaires'],

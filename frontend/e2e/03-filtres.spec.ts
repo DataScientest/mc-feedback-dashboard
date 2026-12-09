@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { ensureLoggedIn } from './helpers';
+
+test.beforeAll(async ({ request }) => ensureLoggedIn(request));
 
 test('les filtres des commentaires passent dans l’URL et survivent au rechargement', async ({ page }) => {
 	await page.goto('/commentaires');

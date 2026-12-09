@@ -1,5 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { ensureLoggedIn } from './helpers';
+
+test.beforeAll(async ({ request }) => ensureLoggedIn(request));
 
 // Règles WCAG 2.0, 2.1 et 2.2 niveaux A et AA, à 1440 et 390 px
 const PAGES = [

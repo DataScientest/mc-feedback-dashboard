@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
 export const PASSWORD = 'mot-de-passe-e2e';
 
@@ -12,4 +12,21 @@ export function watchConsole(page: Page) {
 	return {
 		expectClean: () => expect(errors, errors.join('\n')).toEqual([])
 	};
+}
+
+/**
+ * La connexion est globale au serveur (identifiants Nexus partagés) : chaque
+ * fichier se connecte lui-même par l'API, pour pouvoir tourner seul.
+ */
+export async function ensureLoggedIn(request: APIRequestContext) {
+	// La connexion est limitée à 5 essais par minute : ne la refaire que si besoin
+	const session = await (await request.get('/api/v1/session')).json();
+	if (session.data?.authenticated) return;
+	const csrf = await request.get('/api/v1/csrf');
+	const { data } = await csrf.json();
+	const resp = await request.post('/api/v1/login', {
+		headers: { 'X-CSRF-Token': data.csrf_token },
+		data: { email: 'ops@example.org', password: PASSWORD }
+	});
+	expect(resp.ok(), await resp.text()).toBeTruthy();
 }

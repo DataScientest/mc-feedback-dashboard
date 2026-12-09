@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { ensureLoggedIn } from './helpers';
+
+test.beforeAll(async ({ request }) => ensureLoggedIn(request));
 
 const RAW_COLUMNS = [
 	'Survey Answer Date',
