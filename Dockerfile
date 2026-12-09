@@ -1,7 +1,19 @@
-# Use an official Python runtime as a parent image
+# --- Étape 1 : build du frontend SvelteKit (Node, absent de l'image finale) ---
+FROM node:22-alpine AS frontend
+
+WORKDIR /frontend
+
+# Dépendances d'abord : une modification du code ne réinstalle pas npm
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY frontend/ ./
+RUN npm run build
+
+
+# --- Étape 2 : image d'exécution, Python seul ---
 FROM python:3.11-slim
 
-# Set the working directory in the container
 WORKDIR /app
 
 # PYTHONUNBUFFERED : sans ça, la sortie est bufferisée hors terminal et les
@@ -14,15 +26,15 @@ ENV PYTHONUNBUFFERED=1 \
 COPY requirements.txt /app/
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy the current directory contents into the container at /app
+# Code Python (node_modules et builds locaux exclus par .dockerignore)
 COPY . /app
 
-# Make port 5000 available to the world outside this container
+# Fichiers statiques de l'interface, servis par Flask (app/spa.py)
+COPY --from=frontend /frontend/build /app/frontend/build
+
 EXPOSE 5000
 
-# Define environment variable
 ENV FLASK_APP=run.py
 
-# Run commands to start the application with Gunicorn
 # gthread workers allow concurrent request handling while background threads process data
 CMD ["gunicorn", "--timeout", "600", "--worker-class", "gthread", "--workers", "2", "--threads", "4", "--bind", "0.0.0.0:5000", "run:app"]
