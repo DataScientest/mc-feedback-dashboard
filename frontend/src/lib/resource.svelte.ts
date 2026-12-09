@@ -65,3 +65,20 @@ export function resource<T>(fetcher: (signal: AbortSignal) => Promise<T>, deps: 
 	});
 	return r;
 }
+
+/**
+ * Vrai dès que toutes les ressources ont fini leur premier chargement, et le
+ * reste ensuite. Une page affiche ses sections d'un bloc, à la place d'un
+ * gabarit unique : rien de déjà affiché n'est décalé quand les données arrivent.
+ */
+export function firstLoad(resources: () => Resource<unknown>[]) {
+	let done = $state(false);
+	$effect.pre(() => {
+		if (!done && resources().every((r) => r.status !== 'loading')) done = true;
+	});
+	return {
+		get done() {
+			return done;
+		}
+	};
+}

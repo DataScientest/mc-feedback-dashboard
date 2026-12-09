@@ -83,7 +83,7 @@
 />
 
 <form onsubmit={submit} class="layout">
-	<Panel title="Fichiers à importer">
+	<Panel title="Fichiers à importer" headingLevel={2}>
 		<div class="slots">
 			{#each ['Masterclasses', 'TechAway'] as group (group)}
 				<fieldset>
@@ -142,7 +142,7 @@
 				{/if}
 			</div>
 		{/if}
-		<Panel title="Ce qui est vérifié">
+		<Panel title="Ce qui est vérifié" headingLevel={2}>
 			<ul class="rules">
 				<li>Extension <b>.csv</b> uniquement.</li>
 				<li>Le fichier doit être un export Nexus Insights : les colonnes attendues sont contrôlées.</li>

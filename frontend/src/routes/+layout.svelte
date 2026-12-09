@@ -32,7 +32,13 @@
 			if (app.session) app.session.authenticated = false;
 			toLogin();
 		});
-		const session = await app.loadSession();
+		// Polices prêtes avant le premier rendu : leur échange ne décale pas la
+		// page. Elles se chargent pendant la lecture de la session ; plafond 1,5 s.
+		const fonts = Promise.race([
+			Promise.all(['1em "Inter Variable"', '600 1em "Work Sans Variable"'].map((f) => document.fonts.load(f))),
+			new Promise((resolve) => setTimeout(resolve, 1500))
+		]).catch(() => {});
+		const [session] = await Promise.all([app.loadSession(), fonts]);
 		if (session && !session.authenticated) toLogin();
 		else recordVisit(page.route.id, page.params, page.url.pathname);
 		ready = true;

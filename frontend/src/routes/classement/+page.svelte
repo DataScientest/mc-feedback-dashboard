@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { api } from '$lib/api';
-	import { resource } from '$lib/resource.svelte';
+	import { firstLoad, resource } from '$lib/resource.svelte';
 	import { readInt, writeParams } from '$lib/url-state';
 	import { page } from '$app/state';
 	import type { BoardKey, BoardTable, Leaderboard } from '$lib/types';
 	import PageHeader from '$components/PageHeader.svelte';
+	import PageSkeleton from '$components/PageSkeleton.svelte';
 	import Panel from '$components/Panel.svelte';
 	import Pill from '$components/Pill.svelte';
 	import Field from '$components/Field.svelte';
@@ -128,81 +129,87 @@
 		if (t.min_sessions == null) return 'toutes les sessions';
 		return t.min_sessions === 1 ? '1 session minimum' : `${t.min_sessions} sessions minimum`;
 	}
+
+	const loaded = firstLoad(() => [board, extra]);
 </script>
 
 <PageHeader title="Classement" subtitle="L'écart compare le rang sur 30 jours au rang sur tout l'historique" />
 
-<FilterBar>
-	<Field label="Classement de gauche" id="lb-left">
-		<select id="lb-left" bind:value={left} onchange={sync}>
-			{#each data?.options ?? [] as o (o.key)}
-				<option value={o.key} disabled={o.key === right}>{o.label}{o.key === right ? ' (à droite)' : ''}</option>
-			{/each}
-		</select>
-	</Field>
-	<Field label="Classement de droite" id="lb-right">
-		<select id="lb-right" bind:value={right} onchange={sync}>
-			{#each data?.options ?? [] as o (o.key)}
-				<option value={o.key} disabled={o.key === left}>{o.label}{o.key === left ? ' (à gauche)' : ''}</option>
-			{/each}
-		</select>
-	</Field>
-	<Field label="Sessions minimum (historique)" id="lb-min">
-		<input
-			id="lb-min"
-			class="min"
-			type="number"
-			inputmode="numeric"
-			min="1"
-			max="1000"
-			bind:value={minInput}
-			onchange={commitMin}
-			onkeydown={(e) => e.key === 'Enter' && commitMin()}
-		/>
-	</Field>
-	<div class="filter">
-		<span class="filter-label">Animateurs</span>
-		<Switch
-			bind:checked={activeOnly}
-			label="Actifs ces {data?.active_window_days ?? 30} derniers jours"
-			onchange={sync}
-		/>
-	</div>
-	{#if data?.roles.length}
-		<CheckChips
-			legend="Rôles"
-			options={data.roles}
-			value={selectedRoles}
-			onchange={(v) => {
-				roles = v;
-				sync();
-			}}
-		/>
-	{/if}
-	{#snippet aside()}
-		{#if !isDefault}<Button variant="ghost" size="sm" onclick={reset}>Réinitialiser</Button>{/if}
-	{/snippet}
-</FilterBar>
+{#if loaded.done}
+	<FilterBar>
+		<Field label="Classement de gauche" id="lb-left">
+			<select id="lb-left" bind:value={left} onchange={sync}>
+				{#each data?.options ?? [] as o (o.key)}
+					<option value={o.key} disabled={o.key === right}>{o.label}{o.key === right ? ' (à droite)' : ''}</option>
+				{/each}
+			</select>
+		</Field>
+		<Field label="Classement de droite" id="lb-right">
+			<select id="lb-right" bind:value={right} onchange={sync}>
+				{#each data?.options ?? [] as o (o.key)}
+					<option value={o.key} disabled={o.key === left}>{o.label}{o.key === left ? ' (à gauche)' : ''}</option>
+				{/each}
+			</select>
+		</Field>
+		<Field label="Sessions minimum (historique)" id="lb-min">
+			<input
+				id="lb-min"
+				class="min"
+				type="number"
+				inputmode="numeric"
+				min="1"
+				max="1000"
+				bind:value={minInput}
+				onchange={commitMin}
+				onkeydown={(e) => e.key === 'Enter' && commitMin()}
+			/>
+		</Field>
+		<div class="filter">
+			<span class="filter-label">Animateurs</span>
+			<Switch
+				bind:checked={activeOnly}
+				label="Actifs ces {data?.active_window_days ?? 30} derniers jours"
+				onchange={sync}
+			/>
+		</div>
+		{#if data?.roles.length}
+			<CheckChips
+				legend="Rôles"
+				options={data.roles}
+				value={selectedRoles}
+				onchange={(v) => {
+					roles = v;
+					sync();
+				}}
+			/>
+		{/if}
+		{#snippet aside()}
+			{#if !isDefault}<Button variant="ghost" size="sm" onclick={reset}>Réinitialiser</Button>{/if}
+		{/snippet}
+	</FilterBar>
 
-{#if board.status === 'error'}
-	<Panel><StateBlock error={board.error} onretry={() => board.load()} /></Panel>
-{:else}
-	<div class="grid" aria-busy={board.refreshing} class:dim={board.refreshing}>
-		{#each [left, right] as key (key)}
-			{@const t = tables.get(key)}
-			<Panel title={t?.label ?? 'Chargement…'}>
-				{#snippet aside()}{#if t}<Pill>{minNote(t)}</Pill>{/if}{/snippet}
-				{#if !t}
-					<Skeleton lines={8} />
-				{:else}
-					<RankTable table={t} gaps={gapsFor(key)} gapLabel="Rang sur l'historique moins rang sur 30 jours" />
-				{/if}
-			</Panel>
-		{/each}
-	</div>
-	{#if selectedRoles.length === 0 && data}
-		<p class="hint">Aucun rôle sélectionné : tous les rôles sont inclus.</p>
+	{#if board.status === 'error'}
+		<Panel><StateBlock error={board.error} onretry={() => board.load()} /></Panel>
+	{:else}
+		<div class="grid" aria-busy={board.refreshing} class:dim={board.refreshing}>
+			{#each [left, right] as key (key)}
+				{@const t = tables.get(key)}
+				<Panel title={t?.label ?? 'Chargement…'} headingLevel={2}>
+					{#snippet aside()}{#if t}<Pill>{minNote(t)}</Pill>{/if}{/snippet}
+					{#if !t}
+						<Skeleton lines={8} />
+					{:else}
+						<RankTable table={t} gaps={gapsFor(key)} gapLabel="Rang sur l'historique moins rang sur 30 jours" />
+					{/if}
+				</Panel>
+			{/each}
+		</div>
+		{#if selectedRoles.length === 0 && data}
+			<p class="hint">Aucun rôle sélectionné : tous les rôles sont inclus.</p>
+		{/if}
 	{/if}
+{:else}
+	<PageSkeleton />
 {/if}
 
 <style>

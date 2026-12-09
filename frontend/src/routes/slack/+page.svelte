@@ -2,11 +2,12 @@
 	import { base } from '$app/paths';
 	import { api, ApiError } from '$lib/api';
 	import { app } from '$lib/app-state.svelte';
-	import { resource } from '$lib/resource.svelte';
+	import { firstLoad, resource } from '$lib/resource.svelte';
 	import { toasts } from '$lib/toasts.svelte';
 	import { day, personLabel, plural } from '$lib/format';
 	import type { SlackAction, SlackPreview } from '$lib/types';
 	import PageHeader from '$components/PageHeader.svelte';
+	import PageSkeleton from '$components/PageSkeleton.svelte';
 	import Panel from '$components/Panel.svelte';
 	import Button from '$components/Button.svelte';
 	import Dialog from '$components/Dialog.svelte';
@@ -62,6 +63,8 @@
 
 	const str = (v: unknown) => (v == null ? '' : String(v));
 	const num = (v: unknown) => (typeof v === 'number' ? v : null);
+
+	const loaded = firstLoad(() => Object.values(previews));
 </script>
 
 <PageHeader
@@ -80,74 +83,78 @@
 	</Panel>
 {/if}
 
-<div class="recaps">
-	{#each RECAPS as r (r.action)}
-		{@const p = previews[r.action]}
-		{@const items = p.data?.items ?? []}
-		<Panel title={r.title}>
-			<p class="what">{r.what}</p>
-			{#if p.status === 'loading'}
-				<Skeleton lines={3} />
-			{:else if p.status === 'error'}
-				<StateBlock error={p.error} onretry={() => p.load()} compact />
-			{:else if items.length === 0}
-				<p class="none">Rien à publier pour l'instant : le message serait vide, l'envoi est désactivé.</p>
-			{:else}
-				<p class="count">Aperçu : {plural(items.length, 'ligne', 'lignes')}</p>
-				<ul class="items">
-					{#each items as it, i (i)}
-						<li>
-							{#if r.action === 'bad'}
-								<span class="main">
-									<a href="{base}/masterclasses/{encodeURIComponent(str(it.masterclass))}">{str(it.masterclass)}</a>
-									<small>{personLabel(str(it.animator))} · {day(str(it.date))} · {plural(num(it.reviews) ?? 0, 'avis', 'avis')}</small>
-								</span>
-							{:else}
-								<span class="main">
-									<a href="{base}/animateurs/{encodeURIComponent(str(it.animator))}">{personLabel(str(it.animator))}</a>
-									<small>{plural(num(it.sessions) ?? 0, 'session', 'sessions')}{(num(it.streak_months) ?? 0) > 1 ? ` · ${it.streak_months} mois de suite` : ''}</small>
-								</span>
-							{/if}
-							<GradeChip value={num(it.average)} />
-						</li>
-					{/each}
-				</ul>
-			{/if}
-			<div class="send">
-				<Button
-					variant="primary"
-					size="sm"
-					icon="send"
-					disabled={!channel || p.status !== 'ready' || items.length === 0}
-					onclick={() => (confirming = r.action)}
-				>
-					Envoyer sur Slack…
-				</Button>
-			</div>
-		</Panel>
-	{/each}
-</div>
+{#if loaded.done}
+	<div class="recaps">
+		{#each RECAPS as r (r.action)}
+			{@const p = previews[r.action]}
+			{@const items = p.data?.items ?? []}
+			<Panel title={r.title} headingLevel={2}>
+				<p class="what">{r.what}</p>
+				{#if p.status === 'loading'}
+					<Skeleton lines={3} />
+				{:else if p.status === 'error'}
+					<StateBlock error={p.error} onretry={() => p.load()} compact />
+				{:else if items.length === 0}
+					<p class="none">Rien à publier pour l'instant : le message serait vide, l'envoi est désactivé.</p>
+				{:else}
+					<p class="count">Aperçu : {plural(items.length, 'ligne', 'lignes')}</p>
+					<ul class="items">
+						{#each items as it, i (i)}
+							<li>
+								{#if r.action === 'bad'}
+									<span class="main">
+										<a href="{base}/masterclasses/{encodeURIComponent(str(it.masterclass))}">{str(it.masterclass)}</a>
+										<small>{personLabel(str(it.animator))} · {day(str(it.date))} · {plural(num(it.reviews) ?? 0, 'avis', 'avis')}</small>
+									</span>
+								{:else}
+									<span class="main">
+										<a href="{base}/animateurs/{encodeURIComponent(str(it.animator))}">{personLabel(str(it.animator))}</a>
+										<small>{plural(num(it.sessions) ?? 0, 'session', 'sessions')}{(num(it.streak_months) ?? 0) > 1 ? ` · ${it.streak_months} mois de suite` : ''}</small>
+									</span>
+								{/if}
+								<GradeChip value={num(it.average)} />
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				<div class="send">
+					<Button
+						variant="primary"
+						size="sm"
+						icon="send"
+						disabled={!channel || p.status !== 'ready' || items.length === 0}
+						onclick={() => (confirming = r.action)}
+					>
+						Envoyer sur Slack…
+					</Button>
+				</div>
+			</Panel>
+		{/each}
+	</div>
 
-<Dialog
-	open={confirming !== null}
-	title="Publier ce récap sur Slack ?"
-	size="sm"
-	dismissible={!sending}
-	onclose={() => (confirming = null)}
->
-	{#if current}
-		<p class="confirm">
-			Le récap <b>{current.title}</b> ({plural(currentItems, 'ligne', 'lignes')}) sera publié dans <b>{channel}</b>, visible
-			par tous les membres du canal. Un message publié ne peut pas être retiré depuis ce tableau de bord.
-		</p>
-	{/if}
-	{#snippet actions()}
-		<Button onclick={() => (confirming = null)} disabled={sending}>Annuler</Button>
-		<Button variant="primary" icon="send" loading={sending} onclick={send}>
-			{sending ? 'Publication…' : `Publier dans ${channel}`}
-		</Button>
-	{/snippet}
-</Dialog>
+	<Dialog
+		open={confirming !== null}
+		title="Publier ce récap sur Slack ?"
+		size="sm"
+		dismissible={!sending}
+		onclose={() => (confirming = null)}
+	>
+		{#if current}
+			<p class="confirm">
+				Le récap <b>{current.title}</b> ({plural(currentItems, 'ligne', 'lignes')}) sera publié dans <b>{channel}</b>, visible
+				par tous les membres du canal. Un message publié ne peut pas être retiré depuis ce tableau de bord.
+			</p>
+		{/if}
+		{#snippet actions()}
+			<Button onclick={() => (confirming = null)} disabled={sending}>Annuler</Button>
+			<Button variant="primary" icon="send" loading={sending} onclick={send}>
+				{sending ? 'Publication…' : `Publier dans ${channel}`}
+			</Button>
+		{/snippet}
+	</Dialog>
+{:else}
+	<PageSkeleton />
+{/if}
 
 <style>
 	.recaps {

@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { api } from '$lib/api';
 	import { app } from '$lib/app-state.svelte';
-	import { resource } from '$lib/resource.svelte';
+	import { firstLoad, resource } from '$lib/resource.svelte';
 	import { band, BAND_LABEL } from '$lib/grades';
 	import { count, grade } from '$lib/format';
 	import type { TechAway } from '$lib/types';
 	import PageHeader from '$components/PageHeader.svelte';
+	import PageSkeleton from '$components/PageSkeleton.svelte';
 	import Panel from '$components/Panel.svelte';
 	import Legend from '$components/Legend.svelte';
 	import BarList from '$components/BarList.svelte';
@@ -22,6 +23,8 @@
 	const tps = $derived(Array.from({ length: tpCount }, (_, i) => i + 1));
 	// Données partielles : des avis TechAway existent mais aucun n'est rattaché à un TP
 	const noTpData = $derived(verticals.every((v) => v.levels.every((l) => l.tps.every((t) => t.grades === 0))));
+
+	const loaded = firstLoad(() => [ta]);
 </script>
 
 <PageHeader title="TechAway" subtitle="Note de contenu par verticale, niveau et TP">
@@ -32,8 +35,8 @@
 	{/snippet}
 </PageHeader>
 
-{#if ta.status === 'loading'}
-	<Panel><Skeleton lines={8} /></Panel>
+{#if !loaded.done}
+	<PageSkeleton />
 {:else if ta.status === 'error'}
 	<Panel><StateBlock error={ta.error} onretry={() => ta.load()} /></Panel>
 {:else if !ta.data?.available || verticals.length === 0}
@@ -50,7 +53,7 @@
 	</Panel>
 {:else}
 	<div class="grid">
-		<Panel title="Niveau × TP">
+		<Panel title="Niveau × TP" headingLevel={2}>
 			{#snippet aside()}<Legend />{/snippet}
 			{#if noTpData}
 				<p class="partial" role="status">
@@ -99,7 +102,7 @@
 			</div>
 		</Panel>
 
-		<Panel title="Par verticale">
+		<Panel title="Par verticale" headingLevel={2}>
 			<p class="cap">Moyenne de toutes les réponses, échelle fixe de 1 à 5</p>
 			<BarList
 				nameHeader="Verticale"
