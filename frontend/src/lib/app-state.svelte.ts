@@ -1,0 +1,90 @@
+/**
+ * État partagé du shell : session, filtre de langue, actualisation Nexus.
+ * `dataVersion` change quand les données servies changent (langue,
+ * import, actualisation) : les pages s'en servent pour recharger.
+ */
+import { api, ApiError, readResponse } from './api';
+import { toasts } from './toasts.svelte';
+import type { Lang, RefreshState, SessionInfo } from './types';
+
+class AppState {
+	session = $state<SessionInfo | null>(null);
+	sessionError = $state<ApiError | null>(null);
+	dataVersion = $state(0);
+	refreshing = $state<Record<'data' | 'techaway', boolean>>({ data: false, techaway: false });
+	credentialsTarget = $state<'data' | 'techaway' | null>(null);
+
+	get lang(): Lang {
+		return this.session?.lang ?? 'ALL';
+	}
+
+	async loadSession() {
+		try {
+			// Au premier appel, la requête est déjà partie depuis app.html
+			const early = window.__session;
+			window.__session = undefined;
+			const res = early && (await early);
+			this.session = res ? await readResponse<SessionInfo>(res) : await api.get<SessionInfo>('/session');
+			this.sessionError = null;
+		} catch (e) {
+			this.sessionError = e instanceof ApiError ? e : new ApiError('error', String(e), 0);
+		}
+		return this.session;
+	}
+
+	/** Recharge l'état (date de mise à jour, TechAway) puis signale aux pages de recharger */
+	async dataChanged() {
+		await this.loadSession();
+		this.dataVersion++;
+	}
+
+	async setLang(lang: Lang) {
+		if (lang === this.lang) return;
+		const previous = this.lang;
+		if (this.session) this.session.lang = lang;
+		try {
+			await api.put('/session/language', { lang });
+			this.dataVersion++;
+		} catch (e) {
+			if (this.session) this.session.lang = previous;
+			toasts.error((e as ApiError).message);
+		}
+	}
+
+	async refresh(target: 'data' | 'techaway', credentials?: { email: string; password: string }) {
+		if (this.refreshing[target]) return;
+		this.refreshing[target] = true;
+		try {
+			let state = await api.post<RefreshState>(`/refresh/${target}`, credentials ?? {});
+			if (state.status === 'credentials_required') {
+				this.credentialsTarget = target;
+				return;
+			}
+			toasts.push(target === 'data' ? 'Actualisation des données lancée.' : 'Téléchargement des données TechAway lancé.');
+			// Un état « running » laissé par un worker arrêté ne doit pas faire tourner le bouton sans fin
+			const deadline = Date.now() + 15 * 60_000;
+			while (state.status === 'running') {
+				if (Date.now() > deadline) {
+					toasts.error("L'actualisation ne répond plus. Réessayez plus tard ou consultez les journaux du serveur.");
+					return;
+				}
+				await new Promise((r) => setTimeout(r, 2000));
+				state = await api.get<RefreshState>(`/refresh/${target}`);
+			}
+			if (state.status === 'success') {
+				toasts.success(state.message || 'Données mises à jour.');
+				await this.dataChanged();
+			} else if (state.status === 'credentials_required') {
+				this.credentialsTarget = target;
+			} else {
+				toasts.error(state.message || "L'actualisation a échoué.");
+			}
+		} catch (e) {
+			toasts.error(e instanceof ApiError ? e.message : "L'actualisation a échoué.");
+		} finally {
+			this.refreshing[target] = false;
+		}
+	}
+}
+
+export const app = new AppState();

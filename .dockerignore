@@ -8,3 +8,11 @@ __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
+
+# Frontend : construit dans l'étape Node du Dockerfile, à partir des seuls
+# fichiers dont elle a besoin
+frontend/node_modules/
+frontend/.svelte-kit/
+frontend/build/
+frontend/test-results/
+frontend/playwright-report/

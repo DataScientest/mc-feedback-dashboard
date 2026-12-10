@@ -1,0 +1,3 @@
+# Outils de développement et de test (non installés dans l'image Docker)
+-r requirements.txt
+pytest==8.4.2

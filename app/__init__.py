@@ -1,4 +1,4 @@
-from flask import Flask, request, redirect, render_template, jsonify
+from flask import Flask, request, redirect, jsonify
 import config
 from apscheduler.schedulers.background import BackgroundScheduler
 from backend.scheduler import job_generate_weekly_report
@@ -9,6 +9,7 @@ from logging.handlers import RotatingFileHandler
 import os
 import socket
 import threading
+from markupsafe import escape
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -87,50 +88,45 @@ def create_app():
     limiter.init_app(app)
     app.after_request(record_visit)
 
-    @app.context_processor
-    def _inject_seasonal_theme():
-        """Thème saisonnier actif (ou None) : purement visuel, cf. config.py."""
-        theme = config.SEASONAL_THEME
-        return {"seasonal_theme": theme if theme in config.AVAILABLE_SEASONAL_THEMES else None}
-
     @app.errorhandler(429)
     def _too_many_requests(e):
-        if request.endpoint == "main.login":
-            return render_template(
-                "login.html",
-                error="Trop de tentatives de connexion. Réessayez dans une minute.",
-            ), 429
+        if request.path.startswith("/api/v1/"):
+            return jsonify({"error": {
+                "code": "rate_limited",
+                "message": "Trop de tentatives. Réessayez dans une minute.",
+            }}), 429
         return jsonify({"status": "error", "message": "Trop de requêtes. Réessayez plus tard."}), 429
 
-    # Endpoints interrogés en fetch() par le front : ils doivent répondre en
-    # JSON même en erreur, sinon le JSON.parse() côté navigateur échoue.
-    JSON_ENDPOINTS = {
-        "main.refresh_data", "main.refresh_status",
-        "main.refresh_techaway", "main.refresh_techaway_status",
-    }
-
     def _wants_json():
-        """Les appels fetch() du front attendent du JSON, pas une page HTML."""
+        """Les appels fetch() attendent du JSON, pas une page HTML."""
         return (
             "/api/" in request.path
-            or request.endpoint in JSON_ENDPOINTS
             or request.is_json
             or request.headers.get("X-Requested-With") == "XMLHttpRequest"
         )
 
     def _error_page(code, title, message):
-        """Page d'erreur avec la navbar et la marche à suivre (cf. error.html)."""
+        """Erreur au format de l'API JSON, ou page minimale hors application.
+
+        Les pages de l'interface sont servies par l'application SvelteKit
+        (app/spa.py), qui affiche ses propres pages d'erreur : ce rendu ne
+        concerne que les autres adresses du serveur (méthode refusée, /reeval...).
+        """
+        if request.path.startswith("/api/v1/"):
+            # Format d'erreur de l'API JSON (cf. app/api.py)
+            codes = {404: "not_found", 405: "method_not_allowed", 500: "internal"}
+            return jsonify({"error": {"code": codes.get(code, "error"), "message": message}}), code
         if _wants_json():
             return jsonify({"status": "error", "message": message}), code
-        try:
-            return render_template(
-                "error.html", status_code=code, title=title, message=message
-            ), code
-        except Exception:
-            # Dernier recours : ne jamais masquer l'erreur d'origine par une
-            # erreur de rendu du template.
-            app.logger.exception("Rendu de error.html impossible")
-            return f"{message} (erreur {code})", code
+        page = (
+            '<!doctype html><html lang="fr"><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f"<title>{escape(title)}</title>"
+            '<body style="font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:15vh auto;padding:0 1rem;color:#1a1a33">'
+            f"<h1>{escape(title)}</h1><p>{escape(message)}</p>"
+            '<p><a href="/">Aller au tableau de bord</a></p>'
+        )
+        return page, code, {"Content-Type": "text/html; charset=utf-8"}
 
     @app.errorhandler(404)
     def _not_found(e):
@@ -140,12 +136,23 @@ def create_app():
             "Cette adresse ne correspond à aucune page du dashboard.",
         )
 
+    @app.errorhandler(503)
+    def _unavailable(e):
+        return _error_page(
+            503,
+            "Interface indisponible",
+            "L'interface n'est pas installée sur ce serveur. Reconstruisez l'image (voir DEPLOYMENT.md).",
+        )
+
     @app.errorhandler(500)
     @app.errorhandler(Exception)
     def _unhandled(e):
         # Laisser passer les erreurs HTTP explicites (403, 405...) vers leur
         # propre handler plutôt que de toutes les afficher en 500.
         if isinstance(e, HTTPException) and e.code != 500:
+            if request.path.startswith("/api/v1/"):
+                messages = {405: "Méthode non autorisée pour cette adresse."}
+                return _error_page(e.code, e.name, messages.get(e.code, "Requête refusée."))
             return e
         app.logger.exception("Unhandled error on %s", request.path)
         return _error_page(
@@ -181,6 +188,14 @@ def create_app():
     with app.app_context():
         from .routes import register_routes
         register_routes(app)
+
+        # API JSON du frontend SvelteKit
+        from .api import register_api
+        register_api(app)
+
+        # Fichiers du frontend SvelteKit (frontend/build)
+        from .spa import register_spa
+        register_spa(app)
 
         # Register the reevaluation module as a Blueprint
         from reevaluation_time_exercise.app import bp as reeval_bp
