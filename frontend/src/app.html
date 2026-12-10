@@ -8,6 +8,10 @@
 		<meta name="robots" content="noindex" />
 		<link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />
 		<title>Qualité des masterclasses</title>
+		<script>
+			// Session demandée dès la lecture du HTML, en parallèle du code de l'application
+			window.__session = fetch('/api/v1/session', { credentials: 'same-origin', headers: { Accept: 'application/json' } }).catch(() => null);
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

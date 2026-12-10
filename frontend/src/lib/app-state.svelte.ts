@@ -3,7 +3,7 @@
  * `dataVersion` change quand les données servies changent (langue,
  * import, actualisation) : les pages s'en servent pour recharger.
  */
-import { api, ApiError } from './api';
+import { api, ApiError, readResponse } from './api';
 import { toasts } from './toasts.svelte';
 import type { Lang, RefreshState, SessionInfo } from './types';
 
@@ -20,7 +20,11 @@ class AppState {
 
 	async loadSession() {
 		try {
-			this.session = await api.get<SessionInfo>('/session');
+			// Au premier appel, la requête est déjà partie depuis app.html
+			const early = window.__session;
+			window.__session = undefined;
+			const res = early && (await early);
+			this.session = res ? await readResponse<SessionInfo>(res) : await api.get<SessionInfo>('/session');
 			this.sessionError = null;
 		} catch (e) {
 			this.sessionError = e instanceof ApiError ? e : new ApiError('error', String(e), 0);

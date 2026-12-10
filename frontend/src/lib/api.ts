@@ -93,6 +93,11 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 		throw new ApiError('network', 'Le serveur ne répond pas. Vérifiez la connexion puis réessayez.', 0);
 	}
 
+	return readResponse<T>(res);
+}
+
+/** Lit l'enveloppe { data } / { error } d'une réponse de l'API */
+export async function readResponse<T>(res: Response): Promise<T> {
 	let payload: { data?: T; error?: { code: string; message: string } & Record<string, unknown> } = {};
 	try {
 		payload = await res.json();
