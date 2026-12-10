@@ -1,13 +1,14 @@
 <script lang="ts">
 	/** Liste de notes sur l'échelle fixe 1–5 : libellé, barre, note, volume. */
 	import { count, grade } from '$lib/format';
+	import { t } from '$lib/i18n.svelte';
 	import ScoreBar from './ScoreBar.svelte';
 	import ScaleAxis from './ScaleAxis.svelte';
 
 	let {
 		rows,
 		nameHeader,
-		countUnit = ['session', 'sessions'],
+		countUnit,
 		limit,
 		nowrapName = false
 	}: {
@@ -21,6 +22,7 @@
 	} = $props();
 
 	let expanded = $state(false);
+	const unit: [string, string] = $derived(countUnit ?? [t('session', 'session'), t('sessions', 'sessions')]);
 	const shown = $derived(limit && !expanded ? rows.slice(0, limit) : rows);
 </script>
 
@@ -28,9 +30,9 @@
 	<thead>
 		<tr>
 			<th scope="col">{nameHeader}</th>
-			<th scope="col" class="bar-col"><span class="visually-hidden">Note sur l'échelle de 1 à 5</span><ScaleAxis /></th>
-			<th scope="col" class="r">Note</th>
-			<th scope="col" class="r c">{countUnit[1][0]!.toUpperCase() + countUnit[1].slice(1)}</th>
+			<th scope="col" class="bar-col"><span class="visually-hidden">{t("Note sur l'échelle de 1 à 5", 'Rating on the 1 to 5 scale')}</span><ScaleAxis /></th>
+			<th scope="col" class="r">{t('Note', 'Rating')}</th>
+			<th scope="col" class="r c">{unit[1][0]!.toUpperCase() + unit[1].slice(1)}</th>
 		</tr>
 	</thead>
 	<tbody>
@@ -50,7 +52,7 @@
 </table>
 {#if limit && rows.length > limit}
 	<button class="more" type="button" aria-expanded={expanded} onclick={() => (expanded = !expanded)}>
-		{expanded ? 'Réduire la liste' : `Voir les ${rows.length - limit} autres`}
+		{expanded ? t('Réduire la liste', 'Show less') : t(`Voir les ${rows.length - limit} autres`, `Show ${rows.length - limit} more`)}
 	</button>
 {/if}
 

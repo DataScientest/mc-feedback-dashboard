@@ -5,6 +5,7 @@
 	import type { BoardTable } from '$lib/types';
 	import Icon from '$components/Icon.svelte';
 	import ScoreBar from '$components/ScoreBar.svelte';
+	import { t } from '$lib/i18n.svelte';
 
 	let {
 		table,
@@ -22,27 +23,32 @@
 		`${base}/${isAnim ? 'animateurs' : 'masterclasses'}/${encodeURIComponent(label)}`;
 
 	function gapText(g: number | null | undefined) {
-		if (g == null) return { cls: 'e', text: '–', label: "absent de l'autre classement" };
-		if (g === 0) return { cls: 'e', text: '=', label: 'même rang' };
+		if (g == null) return { cls: 'e', text: '–', label: t("absent de l'autre classement", 'not in the other leaderboard') };
+		if (g === 0) return { cls: 'e', text: '=', label: t('même rang', 'same rank') };
 		const n = Math.abs(g);
 		return g > 0
-			? { cls: 'u', text: String(n), label: `${n} place${n > 1 ? 's' : ''} de mieux sur 30 jours` }
-			: { cls: 'd', text: String(n), label: `${n} place${n > 1 ? 's' : ''} de moins sur 30 jours` };
+			? { cls: 'u', text: String(n), label: t(`${n} place${n > 1 ? 's' : ''} de mieux sur 30 jours`, `${n} place${n > 1 ? 's' : ''} higher over 30 days`) }
+			: { cls: 'd', text: String(n), label: t(`${n} place${n > 1 ? 's' : ''} de moins sur 30 jours`, `${n} place${n > 1 ? 's' : ''} lower over 30 days`) };
 	}
 </script>
 
 {#if table.rows.length === 0}
-	<p class="empty">Personne ne remplit les conditions de ce classement avec les filtres actuels.</p>
+	<p class="empty">
+		{t(
+			'Personne ne remplit les conditions de ce classement avec les filtres actuels.',
+			'No one meets the conditions for this leaderboard with the current filters.'
+		)}
+	</p>
 {:else}
 	<div class="scroll">
 		<table>
 			<thead>
 				<tr>
-					<th scope="col" class="rk">Rang</th>
-					{#if gaps}<th scope="col" class="dt" title={gapLabel}>Écart</th>{/if}
-					<th scope="col">{isAnim ? 'Animateur' : 'Masterclass'}</th>
-					<th scope="col" class="bar-col"><span class="visually-hidden">Note sur l'échelle de 1 à 5</span></th>
-					<th scope="col" class="r">Note</th>
+					<th scope="col" class="rk">{t('Rang', 'Rank')}</th>
+					{#if gaps}<th scope="col" class="dt" title={gapLabel}>{t('Écart', 'Change')}</th>{/if}
+					<th scope="col">{isAnim ? t('Animateur', 'Host') : 'Masterclass'}</th>
+					<th scope="col" class="bar-col"><span class="visually-hidden">{t("Note sur l'échelle de 1 à 5", 'Rating on the 1 to 5 scale')}</span></th>
+					<th scope="col" class="r">{t('Note', 'Rating')}</th>
 				</tr>
 			</thead>
 			<tbody>

@@ -8,12 +8,13 @@
 	import Panel from '$components/Panel.svelte';
 	import Button from '$components/Button.svelte';
 	import Icon from '$components/Icon.svelte';
+	import { i18n, t } from '$lib/i18n.svelte';
 
 	const SLOTS = [
-		{ field: 'mc_file_fr', group: 'Masterclasses', lang: 'Français' },
-		{ field: 'mc_file_en', group: 'Masterclasses', lang: 'Anglais' },
-		{ field: 'ta_file_fr', group: 'TechAway', lang: 'Français' },
-		{ field: 'ta_file_en', group: 'TechAway', lang: 'Anglais' }
+		{ field: 'mc_file_fr', group: 'Masterclasses', lang: 'Français', langEn: 'French' },
+		{ field: 'mc_file_en', group: 'Masterclasses', lang: 'Anglais', langEn: 'English' },
+		{ field: 'ta_file_fr', group: 'TechAway', lang: 'Français', langEn: 'French' },
+		{ field: 'ta_file_en', group: 'TechAway', lang: 'Anglais', langEn: 'English' }
 	] as const;
 	// Où trouver chaque export dans Nexus
 	const SOURCES: Record<string, string> = {
@@ -30,14 +31,14 @@
 
 	const fileSize = (bytes: number) =>
 		bytes < 1048576
-			? `${Math.max(1, Math.round(bytes / 1024))} Ko`
-			: `${(bytes / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`;
+			? `${Math.max(1, Math.round(bytes / 1024))} ${t('Ko', 'KB')}`
+			: `${(bytes / 1048576).toLocaleString(i18n.intl, { maximumFractionDigits: 1 })} ${t('Mo', 'MB')}`;
 
 	function pick(field: Field, input: HTMLInputElement) {
 		const file = input.files?.[0];
 		if (!file) return;
 		if (!file.name.toLowerCase().endsWith('.csv')) {
-			toasts.error(`« ${file.name} » n'est pas un fichier .csv.`);
+			toasts.error(t(`« ${file.name} » n'est pas un fichier .csv.`, `“${file.name}” is not a .csv file.`));
 			input.value = '';
 			return;
 		}
@@ -62,13 +63,18 @@
 		failure = null;
 		try {
 			result = await api.upload<UploadResult>('/upload', form);
-			toasts.success(`${plural(result.saved.length, 'fichier importé', 'fichiers importés')}, données recalculées.`);
+			toasts.success(
+				t(
+					`${plural(result.saved.length, 'fichier importé', 'fichiers importés')}, données recalculées.`,
+					`${plural(result.saved.length, 'file imported', 'files imported')}, data recalculated.`
+				)
+			);
 			for (const s of SLOTS) clear(s.field);
 			await app.dataChanged();
 		} catch (e) {
 			const err = e instanceof ApiError ? e : null;
 			failure = {
-				message: err?.message ?? "L'import a échoué.",
+				message: err?.message ?? t("L'import a échoué.", 'Import failed.'),
 				rejected: ((err?.details as { rejected?: UploadResult['rejected'] } | undefined)?.rejected ?? [])
 			};
 		} finally {
@@ -78,17 +84,20 @@
 
 	const slotLabel = (field: string) => {
 		const s = SLOTS.find((x) => x.field === field);
-		return s ? `${s.group}, ${s.lang.toLowerCase()}` : field;
+		return s ? `${s.group}, ${t(s.lang.toLowerCase(), s.langEn)}` : field;
 	};
 </script>
 
 <PageHeader
-	title="Importer des fichiers"
-	subtitle="Exports CSV de Nexus Insights. Un fichier valide remplace la source correspondante, les autres sources sont conservées."
+	title={t('Importer des fichiers', 'Import files')}
+	subtitle={t(
+		'Exports CSV de Nexus Insights. Un fichier valide remplace la source correspondante, les autres sources sont conservées.',
+		'CSV exports from Nexus Insights. A valid file replaces the matching source; other sources are kept.'
+	)}
 />
 
 <form onsubmit={submit} class="layout">
-	<Panel title="Fichiers à importer" headingLevel={2}>
+	<Panel title={t('Fichiers à importer', 'Files to import')} headingLevel={2}>
 		<div class="slots">
 			{#each ['Masterclasses', 'TechAway'] as group (group)}
 				<fieldset>
@@ -101,13 +110,13 @@
 							<label for={s.field}>
 								<Icon name={f ? 'file' : 'upload'} size={16} />
 								<span class="txt">
-									<b>{s.lang}</b>
-									<small>{f ? `${f.name} · ${fileSize(f.size)}` : 'Choisir un fichier .csv'}</small>
+									<b>{t(s.lang, s.langEn)}</b>
+									<small>{f ? `${f.name} · ${fileSize(f.size)}` : t('Choisir un fichier .csv', 'Choose a .csv file')}</small>
 								</span>
 							</label>
 							{#if f}
 								<button type="button" class="rm" onclick={() => clear(s.field)}>
-									<Icon name="close" size={14} /><span class="visually-hidden">Retirer {f.name}</span>
+									<Icon name="close" size={14} /><span class="visually-hidden">{t(`Retirer ${f.name}`, `Remove ${f.name}`)}</span>
 								</button>
 							{/if}
 						</div>
@@ -116,9 +125,13 @@
 			{/each}
 		</div>
 		<div class="foot">
-			<p>{chosen ? plural(chosen, 'fichier sélectionné', 'fichiers sélectionnés') : 'Aucun fichier sélectionné'}</p>
+			<p>
+				{chosen
+					? plural(chosen, t('fichier sélectionné', 'file selected'), t('fichiers sélectionnés', 'files selected'))
+					: t('Aucun fichier sélectionné', 'No file selected')}
+			</p>
 			<Button variant="primary" type="submit" icon="upload" loading={busy} disabled={!chosen}>
-				{busy ? 'Import et recalcul…' : 'Importer et recalculer'}
+				{busy ? t('Import et recalcul…', 'Importing and recalculating…') : t('Importer et recalculer', 'Import and recalculate')}
 			</Button>
 		</div>
 	</Panel>
@@ -129,31 +142,41 @@
 				<p><b>{failure.message}</b></p>
 				{#if failure.rejected.length}
 					<ul>
-						{#each failure.rejected as r (r.field)}<li><b>{r.file}</b> ({slotLabel(r.field)}) : {r.reason}</li>{/each}
+						{#each failure.rejected as r (r.field)}<li><b>{r.file}</b> ({slotLabel(r.field)}){t(' : ', ': ')}{r.reason}</li>{/each}
 					</ul>
 				{/if}
 			</div>
 		{/if}
 		{#if result}
 			<div class="report good" role="status">
-				<p><b>{plural(result.saved.length, 'fichier importé', 'fichiers importés')}</b>, toutes les pages utilisent les nouvelles données.</p>
+				<p>
+					<b>{plural(result.saved.length, t('fichier importé', 'file imported'), t('fichiers importés', 'files imported'))}</b>{t(
+						', toutes les pages utilisent les nouvelles données.',
+						', all pages now use the new data.'
+					)}
+				</p>
 				<ul>
 					{#each result.saved as s (s.field)}<li><Icon name="check" size={12} /> {s.file} ({slotLabel(s.field)})</li>{/each}
 				</ul>
 				{#if result.rejected.length}
-					<p>Ignorés :</p>
+					<p>{t('Ignorés :', 'Skipped:')}</p>
 					<ul>
-						{#each result.rejected as r (r.field)}<li><b>{r.file}</b> : {r.reason}</li>{/each}
+						{#each result.rejected as r (r.field)}<li><b>{r.file}</b>{t(' : ', ': ')}{r.reason}</li>{/each}
 					</ul>
 				{/if}
 			</div>
 		{/if}
-		<Panel title="Ce qui est vérifié" headingLevel={2}>
+		<Panel title={t('Ce qui est vérifié', 'What is checked')} headingLevel={2}>
 			<ul class="rules">
-				<li>Extension <b>.csv</b> uniquement.</li>
-				<li>Le fichier doit être un export Nexus Insights : les colonnes attendues sont contrôlées.</li>
-				<li>Un fichier refusé ne remplace jamais la source précédente.</li>
-				<li>Après l'import, toutes les données sont recalculées.</li>
+				<li>{t('Extension', 'Extension')} <b>.csv</b> {t('uniquement.', 'only.')}</li>
+				<li>
+					{t(
+						'Le fichier doit être un export Nexus Insights : les colonnes attendues sont contrôlées.',
+						'The file must be a Nexus Insights export: the expected columns are checked.'
+					)}
+				</li>
+				<li>{t('Un fichier refusé ne remplace jamais la source précédente.', 'A rejected file never replaces the previous source.')}</li>
+				<li>{t("Après l'import, toutes les données sont recalculées.", 'After import, all data is recalculated.')}</li>
 			</ul>
 		</Panel>
 	</div>

@@ -2,6 +2,7 @@
 	import { api } from '$lib/api';
 	import { firstLoad, resource } from '$lib/resource.svelte';
 	import { readInt, writeParams } from '$lib/url-state';
+	import { t } from '$lib/i18n.svelte';
 	import { page } from '$app/state';
 	import type { BoardKey, BoardTable, Leaderboard } from '$lib/types';
 	import PageHeader from '$components/PageHeader.svelte';
@@ -125,33 +126,36 @@
 		sync();
 	}
 
-	function minNote(t: BoardTable) {
-		if (t.min_sessions == null) return 'toutes les sessions';
-		return t.min_sessions === 1 ? '1 session minimum' : `${t.min_sessions} sessions minimum`;
+	function minNote(tb: BoardTable) {
+		if (tb.min_sessions == null) return t('toutes les sessions', 'all sessions');
+		return tb.min_sessions === 1 ? t('1 session minimum', '1 session minimum') : t(`${tb.min_sessions} sessions minimum`, `${tb.min_sessions} sessions minimum`);
 	}
 
 	const loaded = firstLoad(() => [board, extra]);
 </script>
 
-<PageHeader title="Classement" subtitle="L'écart compare le rang sur 30 jours au rang sur tout l'historique" />
+<PageHeader
+	title={t('Classement', 'Leaderboard')}
+	subtitle={t("L'écart compare le rang sur 30 jours au rang sur tout l'historique", 'The change compares the 30-day rank with the all-time rank')}
+/>
 
 {#if loaded.done}
 	<FilterBar>
-		<Field label="Classement de gauche" id="lb-left">
+		<Field label={t('Classement de gauche', 'Left leaderboard')} id="lb-left">
 			<select id="lb-left" bind:value={left} onchange={sync}>
 				{#each data?.options ?? [] as o (o.key)}
-					<option value={o.key} disabled={o.key === right}>{o.label}{o.key === right ? ' (à droite)' : ''}</option>
+					<option value={o.key} disabled={o.key === right}>{o.label}{o.key === right ? t(' (à droite)', ' (on the right)') : ''}</option>
 				{/each}
 			</select>
 		</Field>
-		<Field label="Classement de droite" id="lb-right">
+		<Field label={t('Classement de droite', 'Right leaderboard')} id="lb-right">
 			<select id="lb-right" bind:value={right} onchange={sync}>
 				{#each data?.options ?? [] as o (o.key)}
-					<option value={o.key} disabled={o.key === left}>{o.label}{o.key === left ? ' (à gauche)' : ''}</option>
+					<option value={o.key} disabled={o.key === left}>{o.label}{o.key === left ? t(' (à gauche)', ' (on the left)') : ''}</option>
 				{/each}
 			</select>
 		</Field>
-		<Field label="Sessions minimum (historique)" id="lb-min">
+		<Field label={t('Sessions minimum (historique)', 'Minimum sessions (all time)')} id="lb-min">
 			<input
 				id="lb-min"
 				class="min"
@@ -165,16 +169,16 @@
 			/>
 		</Field>
 		<div class="filter">
-			<span class="filter-label">Animateurs</span>
+			<span class="filter-label">{t('Animateurs', 'Hosts')}</span>
 			<Switch
 				bind:checked={activeOnly}
-				label="Actifs ces {data?.active_window_days ?? 30} derniers jours"
+				label={t(`Actifs ces ${data?.active_window_days ?? 30} derniers jours`, `Active in the last ${data?.active_window_days ?? 30} days`)}
 				onchange={sync}
 			/>
 		</div>
 		{#if data?.roles.length}
 			<CheckChips
-				legend="Rôles"
+				legend={t('Rôles', 'Roles')}
 				options={data.roles}
 				value={selectedRoles}
 				onchange={(v) => {
@@ -184,7 +188,7 @@
 			/>
 		{/if}
 		{#snippet aside()}
-			{#if !isDefault}<Button variant="ghost" size="sm" onclick={reset}>Réinitialiser</Button>{/if}
+			{#if !isDefault}<Button variant="ghost" size="sm" onclick={reset}>{t('Réinitialiser', 'Reset')}</Button>{/if}
 		{/snippet}
 	</FilterBar>
 
@@ -193,19 +197,19 @@
 	{:else}
 		<div class="grid" aria-busy={board.refreshing} class:dim={board.refreshing}>
 			{#each [left, right] as key (key)}
-				{@const t = tables.get(key)}
-				<Panel title={t?.label ?? 'Chargement…'} headingLevel={2}>
-					{#snippet aside()}{#if t}<Pill>{minNote(t)}</Pill>{/if}{/snippet}
-					{#if !t}
+				{@const tb = tables.get(key)}
+				<Panel title={tb?.label ?? t('Chargement…', 'Loading…')} headingLevel={2}>
+					{#snippet aside()}{#if tb}<Pill>{minNote(tb)}</Pill>{/if}{/snippet}
+					{#if !tb}
 						<Skeleton lines={8} />
 					{:else}
-						<RankTable table={t} gaps={gapsFor(key)} gapLabel="Rang sur l'historique moins rang sur 30 jours" />
+						<RankTable table={tb} gaps={gapsFor(key)} gapLabel={t("Rang sur l'historique moins rang sur 30 jours", 'All-time rank minus 30-day rank')} />
 					{/if}
 				</Panel>
 			{/each}
 		</div>
 		{#if selectedRoles.length === 0 && data}
-			<p class="hint">Aucun rôle sélectionné : tous les rôles sont inclus.</p>
+			<p class="hint">{t('Aucun rôle sélectionné : tous les rôles sont inclus.', 'No role selected: all roles are included.')}</p>
 		{/if}
 	{/if}
 {:else}

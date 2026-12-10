@@ -33,6 +33,7 @@ from flask import Blueprint, current_app, jsonify, request, session
 
 import config
 from backend.audit import audit_log
+from backend.i18n import tr
 from backend.job_state import single_run
 from backend.kpi_animators import (
     get_animateurs_plus_de_20_sessions, get_best_mc_animateur,
@@ -101,7 +102,7 @@ def api_view(func):
             return fail("no_data", str(e), 409)
         except Exception:
             current_app.logger.exception("Unhandled API error on %s", request.path)
-            return fail("internal", routes.GENERIC_ERROR, 500)
+            return fail("internal", tr(routes.GENERIC_ERROR, routes.GENERIC_ERROR_EN), 500)
     return wrapper
 
 
@@ -183,7 +184,8 @@ def _check_csrf():
     expected = session.get(CSRF_COOKIE)
     sent = request.headers.get(CSRF_HEADER, "")
     if not expected or not sent or not hmac.compare_digest(expected, sent):
-        return fail("csrf", "Jeton de sécurité manquant ou expiré. Rechargez la page.", 403)
+        return fail("csrf", tr("Jeton de sécurité manquant ou expiré. Rechargez la page.",
+                                   "Security token missing or expired. Reload the page."), 403)
     return None
 
 
@@ -247,11 +249,13 @@ def login():
     email = str(data.get("email", "")).strip()
     password = str(data.get("password", ""))
     if not email or not password:
-        return fail("missing_fields", "Saisissez l'adresse e-mail et le mot de passe.", 400)
+        return fail("missing_fields", tr("Saisissez l'adresse e-mail et le mot de passe.",
+                                                "Enter the email address and password."), 400)
 
     if not get_auth(email, password):
         audit_log("login_failed")
-        return fail("invalid_credentials", "Identifiants refusés par Nexus. Vérifiez l'e-mail et le mot de passe.", 401)
+        return fail("invalid_credentials", tr("Identifiants refusés par Nexus. Vérifiez l'e-mail et le mot de passe.",
+                                                       "Nexus rejected these credentials. Check the email and password."), 401)
 
     save_credentials(email, password)
     audit_log("login_success")
@@ -263,7 +267,7 @@ def login():
 def set_language():
     lang = str((request.get_json(silent=True) or {}).get("lang", "")).upper()
     if lang not in ("FR", "EN", "ALL"):
-        return fail("invalid_lang", "Langue attendue : FR, EN ou ALL.", 400)
+        return fail("invalid_lang", tr("Langue attendue : FR, EN ou ALL.", "Expected language: FR, EN or ALL."), 400)
     session["lang_filter"] = lang
     return ok({"lang": lang})
 
@@ -513,7 +517,8 @@ def animateur_detail(email):
     col = routes._animator_column(df)
     df_anim = df[df[col] == email]
     if df_anim.empty:
-        return fail("not_found", "Aucun avis pour cet animateur avec les filtres actuels.", 404)
+        return fail("not_found", tr("Aucun avis pour cet animateur avec les filtres actuels.",
+                                           "No reviews for this host with the current filters."), 404)
 
     days, negative_only, start, end = routes._comment_filters()
     df_30j = filter_by_date_range(df, start_date=datetime.now() - timedelta(days=30))
@@ -562,7 +567,8 @@ def animateur_trend(email):
     df = routes._load_df()
     df_anim = df[df[routes._animator_column(df)] == email]
     if df_anim.empty:
-        return fail("not_found", "Aucun avis pour cet animateur avec les filtres actuels.", 404)
+        return fail("not_found", tr("Aucun avis pour cet animateur avec les filtres actuels.",
+                                           "No reviews for this host with the current filters."), 404)
     months = _arg_int("months", 12, maximum=60)
     return ok({"grade": "Animator Grade", "months": _period_rows(df_anim, "Animator Grade", "M", months)})
 
@@ -598,7 +604,7 @@ def masterclasses():
         items = by_average(by_pole[pole])
         valid = [i["average"] for i in items if i["average"]]
         poles.append({
-            "pole": pole,
+            "pole": tr(pole, "Unassigned") if pole == "Non assigné" else pole,
             # Moyenne simple des moyennes de masterclass, comme la page Jinja
             "average": round(sum(valid) / len(valid), 2) if valid else None,
             "masterclasses": items,
@@ -621,7 +627,8 @@ def masterclass_detail(name):
     df = routes._load_df()
     df_mc = df[df["Masterclass"] == name]
     if df_mc.empty:
-        return fail("not_found", "Aucun avis pour cette masterclass avec les filtres actuels.", 404)
+        return fail("not_found", tr("Aucun avis pour cette masterclass avec les filtres actuels.",
+                                           "No reviews for this masterclass with the current filters."), 404)
 
     days, negative_only, start, end = routes._comment_filters()
     df_30j = filter_by_date_range(df, start_date=datetime.now() - timedelta(days=30))
@@ -660,12 +667,20 @@ def masterclass_trend(name):
     df = routes._load_df()
     df_mc = df[df["Masterclass"] == name]
     if df_mc.empty:
-        return fail("not_found", "Aucun avis pour cette masterclass avec les filtres actuels.", 404)
+        return fail("not_found", tr("Aucun avis pour cette masterclass avec les filtres actuels.",
+                                           "No reviews for this masterclass with the current filters."), 404)
     months = _arg_int("months", 12, maximum=60)
     return ok({"grade": "Content Grade", "months": _period_rows(df_mc, "Content Grade", "M", months)})
 
 
 # --- Classement -----------------------------------------------------------------------
+
+LEADERBOARD_LABELS_EN = {
+    "anim": "Hosts · all time",
+    "anim30": "Hosts · last 30 days",
+    "mc": "Masterclasses · all time",
+    "mc30": "Masterclasses · last 30 days",
+}
 
 LEADERBOARD_OPTIONS = {
     "anim": {"label": "Animateurs · historique complet", "type": "animateur", "window": "all"},
@@ -673,6 +688,12 @@ LEADERBOARD_OPTIONS = {
     "mc": {"label": "Masterclasses · historique complet", "type": "masterclass", "window": "all"},
     "mc30": {"label": "Masterclasses · 30 derniers jours", "type": "masterclass", "window": "30d"},
 }
+
+
+def _leaderboard_option(key):
+    """Option du classement, libellé dans la langue de l'interface."""
+    option = LEADERBOARD_OPTIONS[key]
+    return {**option, "label": tr(option["label"], LEADERBOARD_LABELS_EN[key])}
 
 
 @bp.get("/leaderboard")
@@ -724,10 +745,10 @@ def leaderboard():
                 {"rank": _int(r["Rang"]), "label": r[label_col], "average": _num(r["Moyenne"])}
                 for r in result.to_dict("records")
             ]
-        return {"key": key, **LEADERBOARD_OPTIONS[key], "min_sessions": minimum, "rows": rows}
+        return {"key": key, **_leaderboard_option(key), "min_sessions": minimum, "rows": rows}
 
     return ok({
-        "options": [{"key": k, **v} for k, v in LEADERBOARD_OPTIONS.items()],
+        "options": [{"key": k, **_leaderboard_option(k)} for k in LEADERBOARD_OPTIONS],
         "left": table(left_key),
         "right": table(right_key),
         "roles": roles,
@@ -817,14 +838,14 @@ def upload():
         if request.files.get(field) and request.files[field].filename
     }
     if not provided:
-        return fail("no_file", "Choisissez au moins un fichier CSV (FR ou EN).", 400)
+        return fail("no_file", tr("Choisissez au moins un fichier CSV (FR ou EN).", "Choose at least one CSV file (FR or EN)."), 400)
 
     upload_dir = routes._upload_dir()
     saved, rejected = [], []
     for field, file_storage in provided.items():
         filename = file_storage.filename or ""
         if not routes.allowed_file(filename):
-            rejected.append({"field": field, "file": filename, "reason": "Seuls les fichiers .csv sont acceptés."})
+            rejected.append({"field": field, "file": filename, "reason": tr("Seuls les fichiers .csv sont acceptés.", "Only .csv files are accepted.")})
             continue
 
         # Écriture temporaire puis validation : un fichier hors format ne
@@ -836,7 +857,7 @@ def upload():
         df = read_csv_or_none(tmp_path)
         if df is None:
             tmp_path.unlink(missing_ok=True)
-            rejected.append({"field": field, "file": filename, "reason": "CSV illisible."})
+            rejected.append({"field": field, "file": filename, "reason": tr("CSV illisible.", "Unreadable CSV.")})
             continue
 
         missing = missing_raw_columns(df)
@@ -845,7 +866,8 @@ def upload():
             shown = ", ".join(missing[:3]) + ("..." if len(missing) > 3 else "")
             rejected.append({
                 "field": field, "file": filename,
-                "reason": f"Ce n'est pas un export Nexus Insights (colonnes manquantes : {shown}).",
+                "reason": tr(f"Ce n'est pas un export Nexus Insights (colonnes manquantes : {shown}).",
+                             f"This is not a Nexus Insights export (missing columns: {shown})."),
             })
             continue
 
@@ -853,11 +875,12 @@ def upload():
         saved.append({"field": field, "file": filename})
 
     if not saved:
-        return fail("invalid_files", "Aucun fichier valide n'a été importé.", 400, rejected=rejected)
+        return fail("invalid_files", tr("Aucun fichier valide n'a été importé.", "No valid file was imported."), 400, rejected=rejected)
 
     # Retraitement de toutes les sources présentes, comme la page /upload
     if rebuild_processed_file() is None:
-        return fail("empty_result", "Les fichiers importés n'ont produit aucune donnée après traitement.",
+        return fail("empty_result", tr("Les fichiers importés n'ont produit aucune donnée après traitement.",
+                                           "The imported files produced no data after processing."),
                     422, rejected=rejected)
 
     audit_log("files_uploaded", ", ".join(routes._UPLOAD_FIELDS[s["field"]] for s in saved))
@@ -876,8 +899,8 @@ REFRESH_TARGETS = {
 @api_view
 def refresh_status(target):
     if target not in REFRESH_TARGETS:
-        return fail("not_found", "Actualisation inconnue.", 404)
-    return ok(routes._read_refresh_state(REFRESH_TARGETS[target][1]))
+        return fail("not_found", tr("Actualisation inconnue.", "Unknown refresh."), 404)
+    return ok(routes.localized_refresh_state(routes._read_refresh_state(REFRESH_TARGETS[target][1])))
 
 
 @bp.post("/refresh/<target>")
@@ -886,28 +909,34 @@ def refresh_status(target):
 def refresh_start(target):
     """Même logique que /refresh_data et /refresh_techaway."""
     if target not in REFRESH_TARGETS:
-        return fail("not_found", "Actualisation inconnue.", 404)
+        return fail("not_found", tr("Actualisation inconnue.", "Unknown refresh."), 404)
     fetch, state_file, subject = REFRESH_TARGETS[target]
 
     state = routes._read_refresh_state(state_file)
     if state.get("status") == "running":
-        return ok(state)
+        return ok(routes.localized_refresh_state(state))
 
     data = request.get_json(silent=True) or {}
     if data.get("email") and data.get("password"):
         save_credentials(str(data["email"]).strip(), str(data["password"]))
     if not load_credentials():
-        return ok({"status": "credentials_required", "message": "Identifiants Nexus requis."})
+        return ok({"status": "credentials_required", "message": tr("Identifiants Nexus requis.", "Nexus credentials required.")})
 
     audit_log(f"refresh_{target}_started")
-    routes._write_refresh_state("running", "Démarrage du téléchargement...", state_file)
+    routes._write_refresh_state("running", "Démarrage du téléchargement...", state_file, "Starting the download...")
     threading.Thread(
         target=routes._run_refresh_in_background, args=(fetch, state_file, target, subject), daemon=True
     ).start()
-    return ok({"status": "running", "message": "Téléchargement des données en cours..."}, 202)
+    return ok({"status": "running", "message": tr("Téléchargement des données en cours...", "Downloading data...")}, 202)
 
 
 # --- Récaps Slack -----------------------------------------------------------------------------------
+
+SLACK_LABELS_EN = {
+    "wof": "Hosts above 4.8 over 30 days",
+    "wos": "Hosts below 4.0 over 30 days",
+    "bad": "Least appreciated sessions of the week",
+}
 
 SLACK_LABELS = {
     "wof": "Animateurs au-dessus de 4,8 sur 30 jours",
@@ -941,11 +970,11 @@ def slack_preview():
     """Ce que l'envoi publierait, sans rien publier."""
     action = request.args.get("action", "")
     if action not in routes.SLACK_SENDERS:
-        return fail("invalid_action", "Récap inconnu.", 400)
+        return fail("invalid_action", tr("Récap inconnu.", "Unknown recap."), 400)
     df = routes._load_df()
     return ok({
         "action": action,
-        "label": SLACK_LABELS[action],
+        "label": tr(SLACK_LABELS[action], SLACK_LABELS_EN[action]),
         "channel": config.SLACK_CHANNEL or None,
         "items": _slack_preview_items(action, df),
     })
@@ -957,18 +986,40 @@ def slack_send():
     action = str((request.get_json(silent=True) or {}).get("action", ""))
     sender = routes.SLACK_SENDERS.get(action)
     if sender is None:
-        return fail("invalid_action", "Récap inconnu.", 400)
+        return fail("invalid_action", tr("Récap inconnu.", "Unknown recap."), 400)
     if not config.SLACK_CHANNEL:
-        return fail("no_channel", "Aucun canal Slack n'est configuré (SLACK_CHANNEL).", 409)
+        return fail("no_channel", tr("Aucun canal Slack n'est configuré (SLACK_CHANNEL).",
+                                           "No Slack channel is configured (SLACK_CHANNEL)."), 409)
 
     send, _message = sender
     # Même verrou que la page Jinja : un double envoi est impossible
     with single_run(f"slack_{action}") as acquired:
         if not acquired:
-            return fail("busy", "Un envoi de ce récap est déjà en cours : rien n'a été renvoyé.", 409)
+            return fail("busy", tr("Un envoi de ce récap est déjà en cours : rien n'a été renvoyé.",
+                                       "This recap is already being sent: nothing was sent again."), 409)
         send(routes._load_df())
         audit_log("slack_message_sent", action)
     return ok({"action": action, "channel": config.SLACK_CHANNEL, "sent": True})
+
+
+@bp.post("/slack/ping")
+@limiter.limit("5 per minute")
+@api_view
+def slack_ping():
+    """Message « test » dans le canal configuré, pour vérifier la connexion Slack."""
+    if not config.SLACK_CHANNEL:
+        return fail("no_channel", tr("Aucun canal Slack n'est configuré (SLACK_CHANNEL).",
+                                           "No Slack channel is configured (SLACK_CHANNEL)."), 409)
+    from slack_sdk.errors import SlackApiError
+
+    from .slack_handler import post_message
+    try:
+        post_message("test", config.SLACK_CHANNEL, fallback_text="test")
+    except SlackApiError as e:
+        return fail("slack_error", tr(f"Slack a refusé le message : {e.response.get('error', 'erreur inconnue')}.",
+                                     f"Slack rejected the message: {e.response.get('error', 'unknown error')}."), 502)
+    audit_log("slack_ping_sent")
+    return ok({"channel": config.SLACK_CHANNEL, "sent": True})
 
 
 # --- Pages vues ---------------------------------------------------------------------------------

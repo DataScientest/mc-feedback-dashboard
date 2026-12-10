@@ -6,6 +6,7 @@
 	import { app } from '$lib/app-state.svelte';
 	import Button from '$components/Button.svelte';
 	import Field from '$components/Field.svelte';
+	import { t } from '$lib/i18n.svelte';
 
 	let email = $state('');
 	let password = $state('');
@@ -27,7 +28,7 @@
 		event.preventDefault();
 		missing = { email: !email.trim(), password: !password };
 		if (missing.email || missing.password) {
-			error = "Saisissez l'adresse e-mail et le mot de passe.";
+			error = t("Saisissez l'adresse e-mail et le mot de passe.", 'Enter your email address and password.');
 			return;
 		}
 		busy = true;
@@ -37,29 +38,31 @@
 			password = '';
 			await app.loadSession();
 		} catch (e) {
-			error = e instanceof ApiError ? e.message : 'Connexion impossible.';
+			error = e instanceof ApiError ? e.message : t('Connexion impossible.', 'Unable to sign in.');
 		} finally {
 			busy = false;
 		}
 	}
 </script>
 
-<svelte:head><title>Connexion · Qualité des masterclasses</title></svelte:head>
+<svelte:head><title>{t('Connexion · Qualité des masterclasses', 'Sign in · Masterclass quality')}</title></svelte:head>
 
 <main class="login">
 	<div class="card">
-		<p class="brand"><b>liora</b><span>Qualité des masterclasses</span></p>
-		<h1>Se connecter</h1>
+		<p class="brand"><b>liora</b><span>{t('Qualité des masterclasses', 'Masterclass quality')}</span></p>
+		<h1>{t('Se connecter', 'Sign in')}</h1>
 		<p class="lead">
-			Utilisez vos identifiants Nexus. Ils sont vérifiés par Nexus, chiffrés sur le serveur, puis partagés par toute
-			l'équipe pour l'actualisation des données.
+			{t(
+				"Utilisez vos identifiants Nexus. Ils sont vérifiés par Nexus, chiffrés sur le serveur, puis partagés par toute l'équipe pour l'actualisation des données.",
+				'Use your Nexus credentials. They are verified by Nexus, encrypted on the server, then shared by the whole team to refresh the data.'
+			)}
 		</p>
 
 		<form onsubmit={submit} novalidate>
 			{#if error}
 				<p class="error" role="alert">{error}</p>
 			{/if}
-			<Field label="Adresse e-mail Nexus" id="email">
+			<Field label={t('Adresse e-mail Nexus', 'Nexus email address')} id="email">
 				<input
 					id="email"
 					type="email"
@@ -69,7 +72,7 @@
 					required
 				/>
 			</Field>
-			<Field label="Mot de passe" id="password">
+			<Field label={t('Mot de passe', 'Password')} id="password">
 				<input
 					id="password"
 					type="password"
@@ -79,7 +82,7 @@
 					required
 				/>
 			</Field>
-			<Button variant="primary" type="submit" loading={busy}>{busy ? 'Vérification…' : 'Se connecter'}</Button>
+			<Button variant="primary" type="submit" loading={busy}>{busy ? t('Vérification…', 'Verifying…') : t('Se connecter', 'Sign in')}</Button>
 		</form>
 	</div>
 </main>

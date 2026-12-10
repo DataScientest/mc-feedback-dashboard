@@ -13,6 +13,7 @@
 	// Feuille en chaîne, injectée au montage : un import CSS classique serait
 	// préchargé par SvelteKit dans toutes les pages, thème actif ou non.
 	import css from './christmas.css?inline';
+	import { i18n, t } from '$lib/i18n.svelte';
 
 	const STORAGE_KEY = 'seasonal-theme:snow';
 	const MAX_FLAKES = 60;
@@ -22,6 +23,13 @@
 	const RESPONSE_PRESS = 0.12; // s : accusé quasi immédiat
 	const RESPONSE_RELEASE = 0.35; // s : retour calme, sans rebond
 	const STEP = 1 / 240; // pas d'intégration fixe, stable à toute fréquence
+
+	// Le bouton est créé hors de Svelte : ses textes suivent la langue ici
+	let syncLabels: (() => void) | undefined;
+	$effect(() => {
+		void i18n.locale;
+		syncLabels?.();
+	});
 
 	onMount(() => {
 		const root = document.documentElement;
@@ -211,7 +219,9 @@
 			const on = readPreference();
 			button.hidden = reducedMotion.matches;
 			button.setAttribute('aria-pressed', String(on));
-			button.title = on ? 'Désactiver la neige' : 'Activer la neige';
+			button.title = on ? t('Désactiver la neige', 'Turn snow off') : t('Activer la neige', 'Turn snow on');
+			const label = button.querySelector('span');
+			if (label) label.textContent = t('Neige', 'Snow');
 		}
 
 		function syncSnow() {
@@ -227,7 +237,7 @@
 			const button = document.createElement('button');
 			button.type = 'button';
 			button.className = 'xmas-snow-toggle';
-			button.innerHTML = `${SNOW_ICON}<span>Neige</span>`;
+			button.innerHTML = `${SNOW_ICON}<span></span>`;
 			button.addEventListener('click', () => {
 				writePreference(!readPreference());
 				syncSnow();
@@ -235,6 +245,7 @@
 			foot.appendChild(button);
 			syncToggle(button);
 		}
+		syncLabels = () => document.querySelectorAll<HTMLButtonElement>('.xmas-snow-toggle').forEach(syncToggle);
 		const observer = new MutationObserver(ensureToggle);
 		observer.observe(document.body, { childList: true, subtree: true });
 

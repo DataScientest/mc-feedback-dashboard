@@ -6,6 +6,7 @@
 import { untrack } from 'svelte';
 import { app } from './app-state.svelte';
 import { ApiError } from './api';
+import { t } from './i18n.svelte';
 
 export type Status = 'loading' | 'ready' | 'error';
 
@@ -37,7 +38,7 @@ export class Resource<T> {
 			this.status = 'ready';
 		} catch (e) {
 			if (controller.signal.aborted || (e as Error).name === 'AbortError') return;
-			this.error = e instanceof ApiError ? e : new ApiError('error', 'Une erreur est survenue.', 0);
+			this.error = e instanceof ApiError ? e : new ApiError('error', t('Une erreur est survenue.', 'An error occurred.'), 0);
 			this.data = null;
 			this.status = 'error';
 		} finally {

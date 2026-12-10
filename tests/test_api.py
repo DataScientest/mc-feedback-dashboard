@@ -343,6 +343,15 @@ def test_slack_send_uses_shared_lock(client, logged_in, write_data, monkeypatch,
     assert len(sent) == 1
 
 
+def test_slack_ping_posts_test_message(client, logged_in, monkeypatch):
+    from app import slack_handler
+    posted = []
+    monkeypatch.setattr(slack_handler, "post_message", lambda text, channel, **kw: posted.append((text, channel)))
+    resp = client.post("/api/v1/slack/ping", json={}, headers=csrf_headers(client))
+    assert resp.status_code == 200 and _strict_json(resp)["data"]["sent"] is True
+    assert posted == [("test", "#qualite-test")]
+
+
 # --- Actualisation ---------------------------------------------------------------------------------
 
 def test_refresh_does_not_start_twice(client, logged_in, workdir):

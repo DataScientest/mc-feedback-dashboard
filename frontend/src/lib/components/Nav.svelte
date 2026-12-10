@@ -1,15 +1,48 @@
 <script lang="ts" module>
+	import { t } from '$lib/i18n.svelte';
+
+	// Getters : le libellé suit la langue d'interface au moment où il est lu
 	export const NAV_MAIN = [
-		{ label: 'Tableau de bord', path: '/' },
-		{ label: 'Commentaires', path: '/commentaires' },
-		{ label: 'Classement', path: '/classement' },
-		{ label: 'Animateurs', path: '/animateurs' },
+		{
+			get label() {
+				return t('Tableau de bord', 'Dashboard');
+			},
+			path: '/'
+		},
+		{
+			get label() {
+				return t('Commentaires', 'Comments');
+			},
+			path: '/commentaires'
+		},
+		{
+			get label() {
+				return t('Classement', 'Leaderboard');
+			},
+			path: '/classement'
+		},
+		{
+			get label() {
+				return t('Animateurs', 'Hosts');
+			},
+			path: '/animateurs'
+		},
 		{ label: 'Masterclasses', path: '/masterclasses' },
 		{ label: 'TechAway', path: '/techaway' }
 	];
 	export const NAV_TOOLS = [
-		{ label: 'Récaps Slack', path: '/slack' },
-		{ label: 'Importer des fichiers', path: '/importer' }
+		{
+			get label() {
+				return t('Récaps Slack', 'Slack recaps');
+			},
+			path: '/slack'
+		},
+		{
+			get label() {
+				return t('Importer des fichiers', 'Import files');
+			},
+			path: '/importer'
+		}
 	];
 </script>
 
@@ -36,7 +69,7 @@
 	{/each}
 	<li class="sep" aria-hidden="true"></li>
 	<!-- Module Jinja séparé : rechargement complet de la page -->
-	<li><a class="dim" href="/reeval/" data-sveltekit-reload>Réévaluation des temps</a></li>
+	<li><a class="dim" href="/reeval/" data-sveltekit-reload>{t('Réévaluation des temps', 'Exercise time review')}</a></li>
 	{#each NAV_TOOLS as item (item.path)}
 		<li>
 			<a class="dim" href="{base}{item.path}" aria-current={isCurrent(item.path) ? 'page' : undefined} onclick={onnavigate}

@@ -368,6 +368,7 @@
 
 .source-input-row input {
   flex: 1;
+  min-width: 0;
   padding: 0.6rem 0.8rem;
   background: var(--bg-input);
   border: 1px solid var(--border);
@@ -385,6 +386,7 @@
 
 .source-input-row .btn {
   flex-shrink: 0;
+  width: auto;
 }
 
 /* Progress bar */

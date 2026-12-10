@@ -17,10 +17,12 @@ from backend.kpi_comments import *
 from backend.kpi_techaway import *
 from backend.reporting import *
 from backend.nexus_client import load_credentials
+from backend.i18n import tr
 
 log = logging.getLogger(__name__)
 
 GENERIC_ERROR = "Une erreur interne est survenue."
+GENERIC_ERROR_EN = "An internal error occurred."
 
 
 class NoDataError(Exception):
@@ -59,9 +61,9 @@ def require_global_auth():
     creds = load_credentials()
     if not creds:
         if request.path.startswith("/api/v1/"):
-            return jsonify({"error": {"code": "auth_required", "message": "Connexion requise."}}), 401
+            return jsonify({"error": {"code": "auth_required", "message": tr("Connexion requise.", "Sign-in required.")}}), 401
         if request.path.startswith("/api/") or "/api/" in request.path or request.headers.get("X-Requested-With") == "XMLHttpRequest" or request.is_json:
-            return jsonify({"success": False, "error": "Authentication required."}), 401
+            return jsonify({"success": False, "error": tr("Authentification requise.", "Authentication required.")}), 401
         # Écran de connexion de l'application, puis retour à la page demandée
         return redirect(f"/connexion?suite={quote(request.full_path.rstrip('?'), safe='/')}")
 
@@ -72,10 +74,15 @@ _REFRESH_STATE_FILE = "data/refresh_state.json"
 _REFRESH_STATE_FILE_TA = "data/refresh_state_ta.json"
 
 
-def _write_refresh_state(status, message="", path=_REFRESH_STATE_FILE):
+def _write_refresh_state(status, message="", path=_REFRESH_STATE_FILE, message_en=None):
+    """
+    Écrit l'état de l'actualisation. Le thread d'arrière-plan n'a pas de
+    requête, donc pas de langue : on stocke les deux textes, et l'API choisit
+    à la lecture (cf. localized_refresh_state).
+    """
     os.makedirs("data", exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
-        json.dump({"status": status, "message": message}, f)
+        json.dump({"status": status, "message": message, "message_en": message_en or message}, f)
 
 def _read_refresh_state(path=_REFRESH_STATE_FILE):
     try:
@@ -83,6 +90,15 @@ def _read_refresh_state(path=_REFRESH_STATE_FILE):
             return json.load(f)
     except (OSError, ValueError):
         return {"status": "idle", "message": ""}
+
+
+def localized_refresh_state(state):
+    """État tel que renvoyé au frontend : {status, message} dans la langue de l'interface."""
+    message = state.get("message", "")
+    return {
+        "status": state.get("status", "idle"),
+        "message": tr(message, state.get("message_en") or message),
+    }
 
 def allowed_file(filename: str) -> bool:
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
@@ -95,27 +111,29 @@ def _reprocess_source_files() -> bool:
 
 def _run_refresh_in_background(fetch, state_file, key, subject):
     """Télécharge depuis Nexus puis retraite les CSV, dans un thread dédié."""
-    def report(status, message):
-        _write_refresh_state(status, message, state_file)
+    def report(status, message, message_en):
+        _write_refresh_state(status, message, state_file, message_en)
 
-    report("running", f"Téléchargement des données {subject}en cours...")
+    report("running", f"Téléchargement des données {subject}en cours...", f"Downloading {subject}data...")
     try:
         if not fetch():
-            report("error", "Échec du téléchargement via l'API Nexus.")
+            report("error", "Échec du téléchargement via l'API Nexus.", "Download via the Nexus API failed.")
             return
 
-        report("running", "Traitement des données...")
+        report("running", "Traitement des données...", "Processing data...")
         if _reprocess_source_files():
-            report("success", "Données mises à jour avec succès !")
+            report("success", "Données mises à jour avec succès !", "Data updated successfully!")
         else:
-            report("error", "Aucune donnée après le traitement.")
+            report("error", "Aucune donnée après le traitement.", "No data after processing.")
     except Exception as e:
         log.exception("Background %s refresh failed", key)
         msg = str(e).lower()
         if "credentials" in msg or "auth" in msg or "invalid" in msg:
-            report("credentials_required", "Identifiants requis ou invalides.")
+            report("credentials_required", "Identifiants requis ou invalides.",
+                   "Credentials missing or invalid.")
         else:
-            report("error", "Une erreur interne est survenue pendant l'actualisation.")
+            report("error", "Une erreur interne est survenue pendant l'actualisation.",
+                   "An internal error occurred during the refresh.")
 
 
 
@@ -156,7 +174,8 @@ _REQUIRED_COLUMNS = (
 def _load_processed_df() -> pd.DataFrame:
     path = _processed_path()
     if not path.exists():
-        raise NoDataError("Aucun fichier de données n'a encore été importé.")
+        raise NoDataError(tr("Aucun fichier de données n'a encore été importé.",
+                              "No data file has been imported yet."))
 
     stat = path.stat()
     signature = (stat.st_mtime_ns, stat.st_size)
@@ -166,22 +185,25 @@ def _load_processed_df() -> pd.DataFrame:
         except (pd.errors.EmptyDataError, pd.errors.ParserError, UnicodeDecodeError, OSError) as e:
             # Fichier vide ou tronqué : typiquement une actualisation interrompue.
             _processed_cache.update(signature=None, df=None)
-            raise NoDataError("Le fichier de données est vide ou illisible.") from e
+            raise NoDataError(tr("Le fichier de données est vide ou illisible.",
+                                  "The data file is empty or unreadable.")) from e
         _processed_cache["df"] = df
         _processed_cache["signature"] = signature
         log.info("merged_processed.csv rechargé (%d lignes)", len(df))
 
     df = _processed_cache["df"]
     if df.empty:
-        raise NoDataError("Le fichier de données ne contient aucune ligne.")
+        raise NoDataError(tr("Le fichier de données ne contient aucune ligne.", "The data file has no rows."))
 
     missing = [c for c in _REQUIRED_COLUMNS if c not in df.columns]
     if missing:
         shown = ", ".join(missing[:3]) + ("..." if len(missing) > 3 else "")
-        raise NoDataError(
+        raise NoDataError(tr(
             f"Le fichier de données ne contient pas les colonnes attendues ({shown}). "
-            "Il ne s'agit probablement pas d'un export Nexus Insights traité."
-        )
+            "Il ne s'agit probablement pas d'un export Nexus Insights traité.",
+            f"The data file is missing the expected columns ({shown}). "
+            "It is probably not a processed Nexus Insights export.",
+        ))
     return df
 
 
@@ -191,8 +213,10 @@ def _load_df():
     if df.empty:
         lang = session.get("lang_filter", "ALL")
         if lang in ("FR", "EN"):
-            raise NoDataError(f"Aucune donnée pour le filtre de langue « {lang} ».")
-        raise NoDataError("Aucune donnée exploitable après traitement du fichier.")
+            raise NoDataError(tr(f"Aucune donnée pour le filtre de langue « {lang} ».",
+                                  f"No data for the language filter “{lang}”."))
+        raise NoDataError(tr("Aucune donnée exploitable après traitement du fichier.",
+                              "No usable data after processing the file."))
     return df
 
 

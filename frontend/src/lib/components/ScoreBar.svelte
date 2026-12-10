@@ -5,6 +5,7 @@
 	 */
 	import { band, SCALE_MARKS, scalePercent } from '$lib/grades';
 	import { grade } from '$lib/format';
+	import { t } from '$lib/i18n.svelte';
 
 	let { value, labelled = false }: { value: number | null; labelled?: boolean } = $props();
 </script>
@@ -12,7 +13,7 @@
 <div
 	class="bar"
 	role={labelled ? 'img' : undefined}
-	aria-label={labelled ? `${grade(value)} sur 5` : undefined}
+	aria-label={labelled ? t(`${grade(value)} sur 5`, `${grade(value)} out of 5`) : undefined}
 	aria-hidden={labelled ? undefined : 'true'}
 >
 	{#if value != null}

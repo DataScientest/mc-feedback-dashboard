@@ -10,6 +10,8 @@
 	import { dayTime } from '$lib/format';
 	import Icon from './Icon.svelte';
 	import Nav from './Nav.svelte';
+	import LocaleSwitch from './LocaleSwitch.svelte';
+	import { t } from '$lib/i18n.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -34,28 +36,31 @@
 	});
 </script>
 
-<a class="skip" href="#contenu">Aller au contenu</a>
+<a class="skip" href="#contenu">{t('Aller au contenu', 'Skip to content')}</a>
 
 <div class="app">
-	<nav class="rail" aria-label="Navigation principale">
+	<nav class="rail" aria-label={t('Navigation principale', 'Main navigation')}>
 		<a class="brand" href="{base}/">
 			<b>liora</b>
-			<span>Qualité des masterclasses</span>
+			<span>{t('Qualité des masterclasses', 'Masterclass quality')}</span>
 		</a>
 		<Nav />
-		<p class="foot">
-			{#if app.session?.has_data && app.session.last_update}
-				Données du <b class="date">{dayTime(app.session.last_update)}</b>
-			{:else}
-				Aucune donnée importée
-			{/if}
-		</p>
+		<div class="foot">
+			<p>
+				{#if app.session?.has_data && app.session.last_update}
+					{t('Données du', 'Data from')} <b class="date">{dayTime(app.session.last_update)}</b>
+				{:else}
+					{t('Aucune donnée importée', 'No data imported')}
+				{/if}
+			</p>
+			<LocaleSwitch />
+		</div>
 	</nav>
 
 	<div class="topbar">
 		<a class="brand-m" href="{base}/">liora</a>
 		<button type="button" aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls="menu-mobile" onclick={openMenu}>
-			<Icon name="menu" />Menu
+			<Icon name="menu" />{t('Menu', 'Menu')}
 		</button>
 	</div>
 
@@ -64,14 +69,15 @@
 	</main>
 </div>
 
-<dialog id="menu-mobile" class="sheet" aria-label="Navigation" bind:this={menu} onclose={() => (menuOpen = false)}>
+<dialog id="menu-mobile" class="sheet" aria-label={t('Navigation', 'Navigation')} bind:this={menu} onclose={() => (menuOpen = false)}>
 	<div class="sheet-head">
 		<span class="brand-m">liora</span>
-		<button type="button" onclick={closeMenu}><Icon name="close" />Fermer</button>
+		<button type="button" onclick={closeMenu}><Icon name="close" />{t('Fermer', 'Close')}</button>
 	</div>
-	<nav aria-label="Navigation principale">
+	<nav aria-label={t('Navigation principale', 'Main navigation')}>
 		<Nav onnavigate={closeMenu} />
 	</nav>
+	<div class="sheet-locale"><LocaleSwitch /></div>
 </dialog>
 
 <style>
@@ -139,6 +145,10 @@
 	}
 
 	.foot {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--space-3);
 		margin-top: auto;
 		padding: 0 var(--space-3);
 		color: var(--rail-muted);
@@ -206,6 +216,11 @@
 
 	.sheet::backdrop {
 		background: rgb(26 26 51 / 0.42);
+	}
+
+	.sheet-locale {
+		margin-top: var(--space-6);
+		padding-left: var(--space-3);
 	}
 
 	.sheet-head {

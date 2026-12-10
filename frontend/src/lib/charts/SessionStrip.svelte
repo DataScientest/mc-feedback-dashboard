@@ -14,6 +14,7 @@
 	 */
 	import { band, scalePercent, THRESHOLDS } from '$lib/grades';
 	import { day, grade } from '$lib/format';
+	import { t } from '$lib/i18n.svelte';
 
 	let {
 		points,
@@ -42,7 +43,7 @@
 				<i class={band(v)} style:height="{Math.max(scalePercent(v), 4)}%"></i>
 				{#if active === i && !compact}
 					<span class="tip" aria-hidden="true">
-						<b>{day(p.date)}</b>{#if p.masterclass}{p.masterclass}<br />{/if}{grade(v)} sur 5
+						<b>{day(p.date)}</b>{#if p.masterclass}{p.masterclass}<br />{/if}{t(`${grade(v)} sur 5`, `${grade(v)} out of 5`)}
 					</span>
 				{/if}
 			</div>

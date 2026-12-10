@@ -20,6 +20,7 @@
 	import { line } from 'd3-shape';
 	import { grade, count as fmtCount } from '$lib/format';
 	import { THRESHOLDS } from '$lib/grades';
+	import { t } from '$lib/i18n.svelte';
 
 	let { points, label, height = 220 }: { points: LinePoint[]; label: string; height?: number } = $props();
 
@@ -35,7 +36,7 @@
 			.range([m.left, Math.max(width - m.right, m.left + 1)])
 	);
 	const y = $derived(scaleLinear().domain([yMin, 5]).range([height - m.bottom, m.top]));
-	const ticks = $derived(y.ticks(4).filter((t) => t * 2 === Math.round(t * 2)));
+	const ticks = $derived(y.ticks(4).filter((tk) => tk * 2 === Math.round(tk * 2)));
 	const path = $derived(
 		line<LinePoint>()
 			.defined((p) => p.value != null)
@@ -46,6 +47,14 @@
 	// Libellés de l'axe : environ un tous les 90 px, plus le dernier
 	const every = $derived(Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor(width / 90)))));
 	const current = $derived(active == null ? null : points[active]);
+
+	// Annonce du point actif pour les lecteurs d'écran
+	const live = $derived.by(() => {
+		if (!current) return '';
+		if (current.value == null) return t(`${current.title} : aucune note`, `${current.title}: no ratings`);
+		const v = grade(current.value);
+		return t(`${current.title} : ${v} sur 5, ${current.count} notes`, `${current.title}: ${v} out of 5, ${current.count} ratings`);
+	});
 
 	function nearest(event: PointerEvent) {
 		const rect = (event.currentTarget as SVGElement).getBoundingClientRect();
@@ -72,20 +81,23 @@
 			{width}
 			{height}
 			role="application"
-			aria-roledescription="graphique"
-			aria-label="{label} Flèches gauche et droite pour parcourir les points."
+			aria-roledescription={t('graphique', 'chart')}
+			aria-label={t(
+				`${label} Flèches gauche et droite pour parcourir les points.`,
+				`${label} Use the left and right arrow keys to move between points.`
+			)}
 			tabindex="0"
 			onpointermove={nearest}
 			onpointerleave={() => (active = null)}
 			onkeydown={onKey}
 			onblur={() => (active = null)}
 		>
-			{#each ticks as t (t)}
-				<line class="grid" x1={m.left} x2={width - m.right} y1={y(t)} y2={y(t)} />
-				<text class="axis" x={m.left - 8} y={y(t) + 4} text-anchor="end">{grade(t, 1)}</text>
+			{#each ticks as tk (tk)}
+				<line class="grid" x1={m.left} x2={width - m.right} y1={y(tk)} y2={y(tk)} />
+				<text class="axis" x={m.left - 8} y={y(tk) + 4} text-anchor="end">{grade(tk, 1)}</text>
 			{/each}
 			<line class="threshold" x1={m.left} x2={width - m.right} y1={y(THRESHOLDS.low)} y2={y(THRESHOLDS.low)} />
-			<text class="threshold-label" x={width - m.right + 6} y={y(THRESHOLDS.low) + 4}>seuil 4,0</text>
+			<text class="threshold-label" x={width - m.right + 6} y={y(THRESHOLDS.low) + 4}>{t('seuil 4,0', 'threshold 4.0')}</text>
 
 			{#each points as p, i (i)}
 				{#if (i % every === 0 && points.length - 1 - i >= every) || i === points.length - 1}
@@ -124,14 +136,17 @@
 			>
 				<b>{current.title}</b>
 				{#if current.value != null}
-					{grade(current.value)} sur 5 · {fmtCount(current.count)} notes{current.partial ? ' (en cours)' : ''}
+					{t(
+						`${grade(current.value)} sur 5 · ${fmtCount(current.count)} notes${current.partial ? ' (en cours)' : ''}`,
+						`${grade(current.value)} out of 5 · ${fmtCount(current.count)} ratings${current.partial ? ' (in progress)' : ''}`
+					)}
 				{:else}
-					Aucune note
+					{t('Aucune note', 'No ratings')}
 				{/if}
 			</div>
 		{/if}
 		<p class="visually-hidden" aria-live="polite">
-			{#if current}{current.title} : {current.value != null ? `${grade(current.value)} sur 5, ${current.count} notes` : 'aucune note'}{/if}
+			{#if current}{live}{/if}
 		</p>
 	{/if}
 </div>

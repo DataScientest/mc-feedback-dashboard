@@ -94,3 +94,16 @@ test('une panne de l’API s’affiche sur chaque bloc et « Réessayer » réta
 	await expect(page.getByRole('heading', { name: 'À traiter cette semaine' })).toBeVisible();
 	await expect(page.getByText('difficile de suivre la démonstration').first()).toBeVisible();
 });
+
+test('l’interface passe en anglais et le reste après rechargement', async ({ page, context }) => {
+	await page.goto('/commentaires');
+	await page.getByRole('button', { name: 'EN – English' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Comments' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Leaderboard' })).toBeVisible();
+	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+	await page.reload();
+	await expect(page.getByRole('heading', { level: 1, name: 'Comments' })).toBeVisible();
+	await page.goto('/reeval/dashboard');
+	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+	await context.clearCookies({ name: 'ui_lang' });
+});

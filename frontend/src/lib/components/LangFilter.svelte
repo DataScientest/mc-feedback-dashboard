@@ -2,15 +2,16 @@
 	// Filtre de langue global, toujours visible : il s'applique à toutes les pages
 	import { app } from '$lib/app-state.svelte';
 	import type { Lang } from '$lib/types';
+	import { t } from '$lib/i18n.svelte';
 
-	const OPTIONS: { value: Lang; label: string; long: string }[] = [
-		{ value: 'ALL', label: 'Toutes', long: 'Avis dans toutes les langues' },
-		{ value: 'FR', label: 'FR', long: 'Avis en français' },
-		{ value: 'EN', label: 'EN', long: 'Avis en anglais' }
-	];
+	const OPTIONS: { value: Lang; label: string; long: string }[] = $derived([
+		{ value: 'ALL', label: t('Toutes', 'All'), long: t('Avis dans toutes les langues', 'Reviews in all languages') },
+		{ value: 'FR', label: 'FR', long: t('Avis en français', 'Reviews in French') },
+		{ value: 'EN', label: 'EN', long: t('Avis en anglais', 'Reviews in English') }
+	]);
 </script>
 
-<div class="seg" role="group" aria-label="Langue des avis">
+<div class="seg" role="group" aria-label={t('Langue des avis', 'Review language')}>
 	{#each OPTIONS as o (o.value)}
 		<button
 			type="button"

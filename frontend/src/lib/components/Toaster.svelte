@@ -1,27 +1,28 @@
 <script lang="ts">
 	import { toasts } from '$lib/toasts.svelte';
 	import Icon from './Icon.svelte';
+	import { t } from '$lib/i18n.svelte';
 </script>
 
 <!-- Deux régions : les erreurs interrompent (assertive), le reste attend (polite) -->
 <div class="toaster">
 	<div aria-live="polite" class="stack">
-		{#each toasts.items.filter((t) => t.kind !== 'error') as toast (toast.id)}
+		{#each toasts.items.filter((x) => x.kind !== 'error') as toast (toast.id)}
 			<div class="toast {toast.kind}">
 				<Icon name={toast.kind === 'success' ? 'check' : 'info'} />
 				<p>{toast.message}</p>
-				<button type="button" onclick={() => toasts.dismiss(toast.id)} aria-label="Fermer la notification">
+				<button type="button" onclick={() => toasts.dismiss(toast.id)} aria-label={t('Fermer la notification', 'Dismiss notification')}>
 					<Icon name="close" size={14} />
 				</button>
 			</div>
 		{/each}
 	</div>
 	<div aria-live="assertive" class="stack">
-		{#each toasts.items.filter((t) => t.kind === 'error') as toast (toast.id)}
+		{#each toasts.items.filter((x) => x.kind === 'error') as toast (toast.id)}
 			<div class="toast error" role="alert">
 				<Icon name="alert" />
 				<p>{toast.message}</p>
-				<button type="button" onclick={() => toasts.dismiss(toast.id)} aria-label="Fermer la notification">
+				<button type="button" onclick={() => toasts.dismiss(toast.id)} aria-label={t('Fermer la notification', 'Dismiss notification')}>
 					<Icon name="close" size={14} />
 				</button>
 			</div>

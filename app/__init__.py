@@ -4,6 +4,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from backend.scheduler import job_generate_weekly_report
 from backend.job_state import bootstrap_weekly_marker, weekly_report_due
 from backend.visits import VISITS_LOG, record_visit
+from backend.i18n import tr, ui_locale
 import logging
 from logging.handlers import RotatingFileHandler
 import os
@@ -93,9 +94,10 @@ def create_app():
         if request.path.startswith("/api/v1/"):
             return jsonify({"error": {
                 "code": "rate_limited",
-                "message": "Trop de tentatives. Réessayez dans une minute.",
+                "message": tr("Trop de tentatives. Réessayez dans une minute.",
+                               "Too many attempts. Try again in a minute."),
             }}), 429
-        return jsonify({"status": "error", "message": "Trop de requêtes. Réessayez plus tard."}), 429
+        return jsonify({"status": "error", "message": tr("Trop de requêtes. Réessayez plus tard.", "Too many requests. Try again later.")}), 429
 
     def _wants_json():
         """Les appels fetch() attendent du JSON, pas une page HTML."""
@@ -119,12 +121,12 @@ def create_app():
         if _wants_json():
             return jsonify({"status": "error", "message": message}), code
         page = (
-            '<!doctype html><html lang="fr"><meta charset="utf-8">'
+            f'<!doctype html><html lang="{ui_locale()}"><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f"<title>{escape(title)}</title>"
             '<body style="font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:15vh auto;padding:0 1rem;color:#1a1a33">'
             f"<h1>{escape(title)}</h1><p>{escape(message)}</p>"
-            '<p><a href="/">Aller au tableau de bord</a></p>'
+            f'<p><a href="/">{escape(tr("Aller au tableau de bord", "Go to the dashboard"))}</a></p>'
         )
         return page, code, {"Content-Type": "text/html; charset=utf-8"}
 
@@ -132,16 +134,18 @@ def create_app():
     def _not_found(e):
         return _error_page(
             404,
-            "Page introuvable",
-            "Cette adresse ne correspond à aucune page du dashboard.",
+            tr("Page introuvable", "Page not found"),
+            tr("Cette adresse ne correspond à aucune page du dashboard.",
+               "This address does not match any page of the dashboard."),
         )
 
     @app.errorhandler(503)
     def _unavailable(e):
         return _error_page(
             503,
-            "Interface indisponible",
-            "L'interface n'est pas installée sur ce serveur. Reconstruisez l'image (voir DEPLOYMENT.md).",
+            tr("Interface indisponible", "Interface unavailable"),
+            tr("L'interface n'est pas installée sur ce serveur. Reconstruisez l'image (voir DEPLOYMENT.md).",
+               "The interface is not installed on this server. Rebuild the image (see DEPLOYMENT.md)."),
         )
 
     @app.errorhandler(500)
@@ -151,14 +155,15 @@ def create_app():
         # propre handler plutôt que de toutes les afficher en 500.
         if isinstance(e, HTTPException) and e.code != 500:
             if request.path.startswith("/api/v1/"):
-                messages = {405: "Méthode non autorisée pour cette adresse."}
-                return _error_page(e.code, e.name, messages.get(e.code, "Requête refusée."))
+                messages = {405: tr("Méthode non autorisée pour cette adresse.",
+                                    "Method not allowed for this address.")}
+                return _error_page(e.code, e.name, messages.get(e.code, tr("Requête refusée.", "Request refused.")))
             return e
         app.logger.exception("Unhandled error on %s", request.path)
         return _error_page(
             500,
-            "Une erreur est survenue",
-            "Le serveur n'a pas pu afficher cette page.",
+            tr("Une erreur est survenue", "An error occurred"),
+            tr("Le serveur n'a pas pu afficher cette page.", "The server could not display this page."),
         )
 
     # HTTPS enforcement - enable with ENFORCE_HTTPS=true in production

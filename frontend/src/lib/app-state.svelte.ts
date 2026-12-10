@@ -5,6 +5,7 @@
  */
 import { api, ApiError, readResponse } from './api';
 import { toasts } from './toasts.svelte';
+import { t } from './i18n.svelte';
 import type { Lang, RefreshState, SessionInfo } from './types';
 
 class AppState {
@@ -60,27 +61,36 @@ class AppState {
 				this.credentialsTarget = target;
 				return;
 			}
-			toasts.push(target === 'data' ? 'Actualisation des données lancée.' : 'Téléchargement des données TechAway lancé.');
+			toasts.push(
+				target === 'data'
+					? t('Actualisation des données lancée.', 'Data refresh started.')
+					: t('Téléchargement des données TechAway lancé.', 'TechAway data download started.')
+			);
 			// Un état « running » laissé par un worker arrêté ne doit pas faire tourner le bouton sans fin
 			const deadline = Date.now() + 15 * 60_000;
 			while (state.status === 'running') {
 				if (Date.now() > deadline) {
-					toasts.error("L'actualisation ne répond plus. Réessayez plus tard ou consultez les journaux du serveur.");
+					toasts.error(
+						t(
+							"L'actualisation ne répond plus. Réessayez plus tard ou consultez les journaux du serveur.",
+							'The refresh is no longer responding. Try again later or check the server logs.'
+						)
+					);
 					return;
 				}
 				await new Promise((r) => setTimeout(r, 2000));
 				state = await api.get<RefreshState>(`/refresh/${target}`);
 			}
 			if (state.status === 'success') {
-				toasts.success(state.message || 'Données mises à jour.');
+				toasts.success(state.message || t('Données mises à jour.', 'Data updated.'));
 				await this.dataChanged();
 			} else if (state.status === 'credentials_required') {
 				this.credentialsTarget = target;
 			} else {
-				toasts.error(state.message || "L'actualisation a échoué.");
+				toasts.error(state.message || t("L'actualisation a échoué.", 'The refresh failed.'));
 			}
 		} catch (e) {
-			toasts.error(e instanceof ApiError ? e.message : "L'actualisation a échoué.");
+			toasts.error(e instanceof ApiError ? e.message : t("L'actualisation a échoué.", 'The refresh failed.'));
 		} finally {
 			this.refreshing[target] = false;
 		}

@@ -5,6 +5,7 @@
 	import { resource } from '$lib/resource.svelte';
 	import { plural } from '$lib/format';
 	import { writeParams } from '$lib/url-state';
+	import { t } from '$lib/i18n.svelte';
 	import type { McListItem, MasterclassList } from '$lib/types';
 	import PageHeader from '$components/PageHeader.svelte';
 	import Panel from '$components/Panel.svelte';
@@ -24,7 +25,7 @@
 
 	const groups = $derived([
 		...(list.data?.poles ?? []).map((p) => ({ name: p.pole, average: p.average, items: p.masterclasses.filter(match) })),
-		{ name: 'Autres masterclasses', average: null, items: (list.data?.others ?? []).filter(match) }
+		{ name: t('Autres masterclasses', 'Other masterclasses'), average: null, items: (list.data?.others ?? []).filter(match) }
 	].filter((g) => g.items.length));
 	const CAP = 15;
 	const total = $derived(groups.reduce((n, g) => n + g.items.length, 0));
@@ -46,11 +47,17 @@
 	}
 </script>
 
-<PageHeader title="Masterclasses" subtitle="Note de contenu de chaque masterclass sur tout l'historique, groupées par pôle" />
+<PageHeader
+	title="Masterclasses"
+	subtitle={t(
+		"Note de contenu de chaque masterclass sur tout l'historique, groupées par pôle",
+		'Content rating of each masterclass over all history, grouped by department'
+	)}
+/>
 
 <FilterBar>
-	<Field label="Rechercher une masterclass" id="mc-q">
-		<input id="mc-q" class="search" type="search" placeholder="Titre" bind:value={query} oninput={onSearch} autocomplete="off" />
+	<Field label={t('Rechercher une masterclass', 'Search for a masterclass')} id="mc-q">
+		<input id="mc-q" class="search" type="search" placeholder={t('Titre', 'Title')} bind:value={query} oninput={onSearch} autocomplete="off" />
 	</Field>
 	{#snippet aside()}
 		{#if list.status === 'ready'}<p class="count" aria-live="polite">{plural(total, 'masterclass', 'masterclasses')}</p>{/if}
@@ -63,12 +70,14 @@
 	<Panel><StateBlock error={list.error} onretry={() => list.load()} /></Panel>
 {:else if groups.length === 0}
 	<Panel>
-		<StateBlock kind="empty" title={needle ? `Aucune masterclass ne correspond à « ${query.trim()} »` : 'Aucune masterclass'} />
+		<StateBlock kind="empty" title={needle
+				? t(`Aucune masterclass ne correspond à « ${query.trim()} »`, `No masterclass matches “${query.trim()}”`)
+				: t('Aucune masterclass', 'No masterclasses')} />
 	</Panel>
 {:else}
 	<div class="legend"><Legend /></div>
 	{#if groups.length > 1}
-		<nav class="jump" aria-label="Aller à un pôle">
+		<nav class="jump" aria-label={t('Aller à un pôle', 'Jump to a department')}>
 			{#each groups as g, i (g.name)}<a href="#pole-{i}">{g.name} <span>{g.items.length}</span></a>{/each}
 		</nav>
 	{/if}
@@ -76,7 +85,7 @@
 		<section class="pole" aria-labelledby="pole-{i}">
 			<div class="pole-h">
 				<h2 id="pole-{i}">{g.name} <span>{g.items.length}</span></h2>
-				{#if g.average != null}<p>Moyenne du pôle <GradeChip value={g.average} /></p>{/if}
+				{#if g.average != null}<p>{t('Moyenne du pôle', 'Department average')} <GradeChip value={g.average} /></p>{/if}
 			</div>
 			<Panel>
 				<div class="pad-top"><BarList nameHeader="Masterclass" limit={needle ? undefined : CAP} rows={rows(g.items)} /></div>

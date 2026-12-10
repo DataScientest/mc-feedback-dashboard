@@ -3,6 +3,8 @@
  * <= 3 critique, < 4 à surveiller, < 4,8 correct, >= 4,8 excellent.
  * La note est toujours écrite : la couleur ne fait que la redoubler.
  */
+import { t } from './i18n.svelte';
+
 export type Band = 'crit' | 'watch' | 'ok' | 'top';
 
 export const THRESHOLDS = { negative: 3, low: 4, top: 4.8 } as const;
@@ -11,11 +13,20 @@ export const SCALE_MAX = 5;
 /** Repères dessinés sur les barres à échelle fixe */
 export const SCALE_MARKS = [3, 4, 4.8] as const;
 
+// Getters : le libellé suit la langue d'interface au moment où il est lu
 export const BAND_LABEL: Record<Band, string> = {
-	crit: 'critique',
-	watch: 'à surveiller',
-	ok: 'correct',
-	top: 'excellent'
+	get crit() {
+		return t('critique', 'critical');
+	},
+	get watch() {
+		return t('à surveiller', 'to watch');
+	},
+	get ok() {
+		return t('correct', 'fair');
+	},
+	get top() {
+		return t('excellent', 'excellent');
+	}
 };
 
 export function band(value: number): Band {

@@ -7,6 +7,7 @@
 	import { count, grade, month, personLabel, plural, rawGrade } from '$lib/format';
 	import { describeSeries, monthPoints } from '$lib/periods';
 	import { readInt, writeParams } from '$lib/url-state';
+	import { t } from '$lib/i18n.svelte';
 	import type { AnimatorRow, MasterclassDetail, MonthlyTrend } from '$lib/types';
 	import PageHeader from '$components/PageHeader.svelte';
 	import Section from '$components/Section.svelte';
@@ -53,18 +54,23 @@
 		if (!d) return [];
 		const s = d.stats;
 		return [
-			{ label: 'Note de la masterclass', value: grade(s.average), unit: '/5', note: `30 jours : ${grade(s.average_30d)}` },
-			{ label: 'Sessions', value: count(s.sessions), note: `30 jours : ${count(s.sessions_30d)}` },
 			{
-				label: `Rang, ${s.rank_min_sessions} sessions minimum`,
+				label: t('Note de la masterclass', 'Masterclass rating'),
+				value: grade(s.average),
+				unit: '/5',
+				note: t(`30 jours : ${grade(s.average_30d)}`, `30 days: ${grade(s.average_30d)}`)
+			},
+			{ label: 'Sessions', value: count(s.sessions), note: t(`30 jours : ${count(s.sessions_30d)}`, `30 days: ${count(s.sessions_30d)}`) },
+			{
+				label: t(`Rang, ${s.rank_min_sessions} sessions minimum`, `Rank, ${s.rank_min_sessions} sessions minimum`),
 				value: s.rank == null ? '–' : String(s.rank),
-				unit: s.rank != null ? `e sur ${s.ranked}` : undefined,
+				unit: s.rank != null ? t(`e sur ${s.ranked}`, ` of ${s.ranked}`) : undefined,
 				note:
 					s.rank == null
-						? `non classée : moins de ${s.rank_min_sessions} sessions`
+						? t(`non classée : moins de ${s.rank_min_sessions} sessions`, `unranked: fewer than ${s.rank_min_sessions} sessions`)
 						: s.rank_30d != null
-							? `30 jours : ${s.rank_30d}e sur ${s.ranked_30d}`
-							: 'aucune session sur 30 jours'
+							? t(`30 jours : ${s.rank_30d}e sur ${s.ranked_30d}`, `30 days: ${s.rank_30d} of ${s.ranked_30d}`)
+							: t('aucune session sur 30 jours', 'no session in 30 days')
 			}
 		];
 	});
@@ -85,14 +91,18 @@
 
 <PageHeader
 	title={name}
-	subtitle={d?.poles.length ? `Pôle ${d.poles.join(', ')}` : undefined}
+	subtitle={d?.poles.length ? t(`Pôle ${d.poles.join(', ')}`, `Department: ${d.poles.join(', ')}`) : undefined}
 	crumbs={[{ label: 'Masterclasses', href: `${base}/masterclasses` }]}
 />
 
 {#if detail.status === 'error' && detail.error?.status === 404}
 	<Panel>
-		<StateBlock kind="empty" title="Masterclass introuvable" message="Aucun avis pour « {name} » avec le filtre de langue actuel.">
-			<a href="{base}/masterclasses">Voir toutes les masterclasses</a>
+		<StateBlock
+			kind="empty"
+			title={t('Masterclass introuvable', 'Masterclass not found')}
+			message={t(`Aucun avis pour « ${name} » avec le filtre de langue actuel.`, `No reviews for “${name}” with the current language filter.`)}
+		>
+			<a href="{base}/masterclasses">{t('Voir toutes les masterclasses', 'See all masterclasses')}</a>
 		</StateBlock>
 	</Panel>
 {:else if detail.status === 'error'}
@@ -102,23 +112,23 @@
 {:else}
 	<Stats items={stats} />
 
-	<Section title="Évolution et animateurs">
+	<Section title={t('Évolution et animateurs', 'Trend and hosts')}>
 		<div class="grid-2">
 			{#if trend.status === 'ready'}
 				<ChartCard
-					title="Note de la masterclass par mois"
-					caption="12 derniers mois, mois en cours en point creux"
+					title={t('Note de la masterclass par mois', 'Masterclass rating by month')}
+					caption={t('12 derniers mois, mois en cours en point creux', 'Last 12 months, current month as a hollow dot')}
 					empty={points.every((p) => p.value == null)}
 				>
 					{#snippet chart()}
-						<LineChart {points} label={describeSeries(points, `Note de ${name} par mois`)} />
+						<LineChart {points} label={describeSeries(points, t(`Note de ${name} par mois`, `Rating of ${name} by month`))} />
 					{/snippet}
 					{#snippet table()}
 						<table>
-							<thead><tr><th>Mois</th><th class="r">Note</th><th class="r">Notes</th><th class="r">Sessions</th></tr></thead>
+							<thead><tr><th>{t('Mois', 'Month')}</th><th class="r">{t('Note', 'Rating')}</th><th class="r">{t('Notes', 'Ratings')}</th><th class="r">Sessions</th></tr></thead>
 							<tbody>
 								{#each trend.data?.months ?? [] as m (m.start)}
-									<tr><td>{month(m.start, true)}{m.complete ? '' : ' (en cours)'}</td><td class="r">{grade(m.average)}</td><td class="r">{count(m.grades)}</td><td class="r">{count(m.sessions)}</td></tr>
+									<tr><td>{month(m.start, true)}{m.complete ? '' : t(' (en cours)', ' (in progress)')}</td><td class="r">{grade(m.average)}</td><td class="r">{count(m.grades)}</td><td class="r">{count(m.sessions)}</td></tr>
 								{/each}
 							</tbody>
 						</table>
@@ -130,30 +140,33 @@
 				<Panel><Skeleton height={240} /></Panel>
 			{/if}
 
-			<Panel title="Animateurs">
+			<Panel title={t('Animateurs', 'Hosts')}>
 				{#snippet aside()}
 					<Segmented
 						bind:value={animWindow}
-						label="Période des animateurs"
+						label={t('Période des animateurs', 'Host period')}
 						options={[
-							{ value: 'all', label: 'Historique' },
-							{ value: '30d', label: '30 j' }
+							{ value: 'all', label: t('Historique', 'All time') },
+							{ value: '30d', label: t('30 j', '30 d') }
 						]}
 					/>
 				{/snippet}
-				<p class="cap">Note d'animation sur cette masterclass</p>
+				<p class="cap">{t("Note d'animation sur cette masterclass", 'Hosting rating on this masterclass')}</p>
 				{#if animators.length}
-					<BarList nameHeader="Animateur" rows={animRows(animators)} />
+					<BarList nameHeader={t('Animateur', 'Host')} rows={animRows(animators)} />
 				{:else}
-					<StateBlock kind="empty" title={animWindow === '30d' ? 'Aucune session sur 30 jours' : 'Aucun animateur'} compact />
+					<StateBlock kind="empty" title={animWindow === '30d' ? t('Aucune session sur 30 jours', 'No sessions in 30 days') : t('Aucun animateur', 'No hosts')} compact />
 				{/if}
 			</Panel>
 		</div>
 	</Section>
 
 	<Section
-		title="Avis des apprenants"
-		note="{plural(d.comments.length, 'avis', 'avis')} sur les {d.window.days} derniers jours{d.window.negative_only ? ', notés 3 ou moins' : ''}"
+		title={t('Avis des apprenants', 'Learner reviews')}
+		note={t(
+			`${plural(d.comments.length, 'avis', 'avis')} sur les ${d.window.days} derniers jours${d.window.negative_only ? ', notés 3 ou moins' : ''}`,
+			`${plural(d.comments.length, 'review', 'reviews')} in the last ${d.window.days} days${d.window.negative_only ? ', rated 3 or below' : ''}`
+		)}
 	>
 		<Panel>
 			<ReviewWindow bind:days bind:negativeOnly onchange={sync} />
@@ -161,22 +174,25 @@
 				{#if d.comments.length === 0}
 					<StateBlock
 						kind="empty"
-						title="Aucun avis écrit sur cette période"
-						message="Élargissez la période{negativeOnly ? ' ou affichez aussi les avis positifs' : ''}."
+						title={t('Aucun avis écrit sur cette période', 'No written reviews in this period')}
+						message={t(
+							`Élargissez la période${negativeOnly ? ' ou affichez aussi les avis positifs' : ''}.`,
+							`Widen the period${negativeOnly ? ' or show positive reviews too' : ''}.`
+						)}
 					/>
 				{:else}
 					{#each d.comments as c (c.user_id + c.meeting_id)}
 						<Review
 							comment={c.comment}
 							grade={c.content_grade}
-							gradeLabel="Note de la masterclass"
+							gradeLabel={t('Note de la masterclass', 'Masterclass rating')}
 							date={c.date}
 							meetingId={c.meeting_id}
 							learner={c.user_fullname}
 							learnerId={c.user_id}
 							meta={[
-								{ label: `Animé par ${personLabel(c.animator)}`, href: `${base}/animateurs/${encodeURIComponent(c.animator)}` },
-								...(c.animator_grade != null ? [{ label: `Animation notée ${rawGrade(c.animator_grade)}/5` }] : [])
+								{ label: t(`Animé par ${personLabel(c.animator)}`, `Hosted by ${personLabel(c.animator)}`), href: `${base}/animateurs/${encodeURIComponent(c.animator)}` },
+								...(c.animator_grade != null ? [{ label: t(`Animation notée ${rawGrade(c.animator_grade)}/5`, `Hosting rated ${rawGrade(c.animator_grade)}/5`) }] : [])
 							]}
 						/>
 					{/each}

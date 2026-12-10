@@ -2,6 +2,7 @@
 	// Liste d'animateurs notés sur l'échelle fixe (murs du tableau de bord)
 	import { base } from '$app/paths';
 	import { count, grade, personLabel, plural } from '$lib/format';
+	import { t } from '$lib/i18n.svelte';
 	import type { WallRow } from '$lib/types';
 	import ScoreBar from './ScoreBar.svelte';
 
@@ -14,11 +15,11 @@
 	<table>
 		<thead>
 			<tr>
-				<th scope="col">Animateur</th>
-				<th scope="col" class="bar-col"><span class="visually-hidden">Note sur l'échelle de 1 à 5</span></th>
-				<th scope="col" class="r">Note</th>
+				<th scope="col">{t('Animateur', 'Host')}</th>
+				<th scope="col" class="bar-col"><span class="visually-hidden">{t("Note sur l'échelle de 1 à 5", 'Rating on the 1 to 5 scale')}</span></th>
+				<th scope="col" class="r">{t('Note', 'Rating')}</th>
 				<th scope="col" class="r">Sessions</th>
-				<th scope="col" class="r rv">Avis</th>
+				<th scope="col" class="r rv">{t('Avis', 'Reviews')}</th>
 			</tr>
 		</thead>
 		<tbody>
@@ -26,8 +27,8 @@
 				<tr>
 					<th scope="row">
 						<a href="{base}/animateurs/{encodeURIComponent(r.animator)}">{personLabel(r.animator)}</a>
-						<span class="streak mob">{plural(r.reviews, 'avis', 'avis')}</span>
-						{#if r.streak_months > 1}<span class="streak">{r.streak_months} mois de suite</span>{/if}
+						<span class="streak mob">{plural(r.reviews, t('avis', 'review'), t('avis', 'reviews'))}</span>
+						{#if r.streak_months > 1}<span class="streak">{t(`${r.streak_months} mois de suite`, `${r.streak_months} months in a row`)}</span>{/if}
 					</th>
 					<td class="bar-col"><ScoreBar value={r.average} /></td>
 					<td class="r v">{grade(r.average)}</td>

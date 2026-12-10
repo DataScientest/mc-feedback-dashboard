@@ -22,6 +22,7 @@ from .nexus_client import fetch_user_lessons, fetch_cohort_users
 from .data_processor import DataPool, extract_modules_from_lessons
 from backend.nexus_client import load_credentials, get_auth
 from backend.audit import audit_log
+from backend.i18n import tr, ui_locale
 
 def _get_global_token():
     creds = load_credentials()
@@ -36,6 +37,25 @@ bp = Blueprint(
     static_folder="static",
     static_url_path="/reeval/static",
 )
+
+@bp.context_processor
+def _inject_i18n():
+    """t(fr, en) et ui_locale() dans les gabarits, selon le cookie ui_lang."""
+    return {"t": tr, "ui_locale": ui_locale}
+
+
+def _msg(fr: str, en: str) -> tuple:
+    """
+    Message de progression dans les deux langues : il est écrit par un thread
+    d'arrière-plan (sans requête, donc sans langue) et traduit à la lecture
+    par /api/progress.
+    """
+    return (fr, en)
+
+
+def _localize(value):
+    return tr(*value) if isinstance(value, tuple) else value
+
 
 # Application-level data pool (shared across requests for this process)
 _data_pool = DataPool()
@@ -74,30 +94,30 @@ def add_source():
     global _fetch_progress
 
     if _fetch_progress["running"]:
-        return jsonify({"success": False, "error": "A fetch is already in progress."}), 409
+        return jsonify({"success": False, "error": tr("Un chargement est déjà en cours.", "A fetch is already in progress.")}), 409
 
     data = request.get_json(silent=True) or {}
     source_type = data.get("type", "").strip().lower()
     source_id = data.get("id")
 
     if source_type not in ("user", "cohort"):
-        return jsonify({"success": False, "error": "Invalid type. Use 'user' or 'cohort'."}), 400
+        return jsonify({"success": False, "error": tr("Type invalide : utilisez 'user' ou 'cohort'.", "Invalid type. Use 'user' or 'cohort'.")}), 400
 
     try:
         source_id = int(source_id)
     except (TypeError, ValueError):
-        return jsonify({"success": False, "error": "ID must be a number."}), 400
+        return jsonify({"success": False, "error": tr("L'ID doit être un nombre.", "ID must be a number.")}), 400
 
     token = _get_global_token()
     if not token:
-        return jsonify({"success": False, "error": "No global auth token."}), 401
+        return jsonify({"success": False, "error": tr("Aucun jeton d'authentification global.", "No global auth token.")}), 401
 
     # Reset progress
     _fetch_progress = {
         "running": True,
         "current": 0,
         "total": 0,
-        "message": "Starting…",
+        "message": _msg("Démarrage…", "Starting…"),
         "done": False,
         "error": None,
     }
@@ -110,7 +130,7 @@ def add_source():
     )
     thread.start()
 
-    return jsonify({"success": True, "message": "Fetch started."})
+    return jsonify({"success": True, "message": tr("Chargement lancé.", "Fetch started.")})
 
 
 def _background_fetch(source_type: str, source_id: int, token: str):
@@ -120,11 +140,14 @@ def _background_fetch(source_type: str, source_id: int, token: str):
     try:
         if source_type == "user":
             # Step 1: fetch the user's lessons to find their cohort
-            _fetch_progress["message"] = f"Fetching lessons for user {source_id}…"
+            _fetch_progress["message"] = _msg(f"Récupération des leçons de l'utilisateur {source_id}…",
+                                               f"Fetching lessons for user {source_id}…")
             lessons = fetch_user_lessons(source_id, token)
             if not lessons:
                 log.warning("No lessons returned for user %s", source_id)
-                _fetch_progress.update(running=False, done=True, error=f"Could not fetch lessons for user {source_id}.")
+                _fetch_progress.update(running=False, done=True, error=_msg(
+                    f"Impossible de récupérer les leçons de l'utilisateur {source_id}.",
+                    f"Could not fetch lessons for user {source_id}."))
                 return
 
             # Normalise to list of sprints - handle wrapper format
@@ -153,14 +176,16 @@ def _background_fetch(source_type: str, source_id: int, token: str):
                 _data_pool.add_user_data(source_id, modules_data)
                 _fetch_progress.update(
                     running=False, done=True, current=1, total=1,
-                    message=f"Added user {source_id} (no cohort found).",
+                    message=_msg(f"Utilisateur {source_id} ajouté (aucune cohorte trouvée).",
+                                 f"Added user {source_id} (no cohort found)."),
                 )
                 return
 
             # Fetch users from all discovered cohorts
             all_user_ids = set()
             for cid in cohort_ids:
-                _fetch_progress["message"] = f"Fetching cohort {cid} users…"
+                _fetch_progress["message"] = _msg(f"Récupération des utilisateurs de la cohorte {cid}…",
+                                                   f"Fetching cohort {cid} users…")
                 users = fetch_cohort_users(cid, token)
                 if users:
                     log.info("Cohort %s: got %d users", cid, len(users))
@@ -194,11 +219,14 @@ def _background_fetch(source_type: str, source_id: int, token: str):
 
         elif source_type == "cohort":
             # Fetch users in the cohort
-            _fetch_progress["message"] = f"Fetching cohort {source_id} users…"
+            _fetch_progress["message"] = _msg(f"Récupération des utilisateurs de la cohorte {source_id}…",
+                                               f"Fetching cohort {source_id} users…")
             users = fetch_cohort_users(source_id, token)
             if not users:
                 log.warning("No users returned for cohort %s", source_id)
-                _fetch_progress.update(running=False, done=True, error=f"Could not fetch cohort {source_id}.")
+                _fetch_progress.update(running=False, done=True, error=_msg(
+                    f"Impossible de récupérer la cohorte {source_id}.",
+                    f"Could not fetch cohort {source_id}."))
                 return
 
             # Extract user IDs
@@ -232,7 +260,8 @@ def _fetch_users(user_ids: set, token: str):
 
     for i, uid in enumerate(user_list, 1):
         _fetch_progress["current"] = i
-        _fetch_progress["message"] = f"Fetching user {uid} ({i}/{total})…"
+        _fetch_progress["message"] = _msg(f"Récupération de l'utilisateur {uid} ({i}/{total})…",
+                                           f"Fetching user {uid} ({i}/{total})…")
 
         try:
             lessons = fetch_user_lessons(uid, token)
@@ -248,14 +277,14 @@ def _fetch_users(user_ids: set, token: str):
 
     _fetch_progress.update(
         running=False, done=True, current=total, total=total,
-        message=f"Done - processed {total} users.",
+        message=_msg(f"Terminé : {total} utilisateurs traités.", f"Done - processed {total} users."),
     )
 
 
 @bp.route("/api/progress")
 def fetch_progress():
     """Return current fetch progress."""
-    return jsonify(_fetch_progress)
+    return jsonify({key: _localize(value) for key, value in _fetch_progress.items()})
 
 
 @bp.route("/api/data")
@@ -289,17 +318,17 @@ def add_samples():
     global _fetch_progress
 
     if _fetch_progress["running"]:
-        return jsonify({"success": False, "error": "A fetch is already in progress."}), 409
+        return jsonify({"success": False, "error": tr("Un chargement est déjà en cours.", "A fetch is already in progress.")}), 409
 
     token = _get_global_token()
     if not token:
-        return jsonify({"success": False, "error": "No global auth token."}), 401
+        return jsonify({"success": False, "error": tr("Aucun jeton d'authentification global.", "No global auth token.")}), 401
 
     _fetch_progress = {
         "running": True,
         "current": 0,
         "total": 0,
-        "message": "Starting samples fetch…",
+        "message": _msg("Démarrage du chargement des cohortes types…", "Starting samples fetch…"),
         "done": False,
         "error": None,
     }
@@ -314,7 +343,10 @@ def add_samples():
     )
     thread.start()
 
-    return jsonify({"success": True, "message": "Sample fetch started. Go get a coffee now, it's a big one."})
+    return jsonify({"success": True, "message": tr(
+        "Chargement des cohortes types lancé. C'est long : le temps d'un café.",
+        "Sample fetch started. Go get a coffee now, it's a big one.",
+    )})
 
 
 def _background_fetch_samples(cohort_ids: list[int], token: str):
@@ -324,7 +356,10 @@ def _background_fetch_samples(cohort_ids: list[int], token: str):
     try:
         all_user_ids = set()
         for idx, cid in enumerate(cohort_ids, 1):
-            _fetch_progress["message"] = f"Fetching cohort {cid} users ({idx}/{len(cohort_ids)})…"
+            _fetch_progress["message"] = _msg(
+                f"Récupération des utilisateurs de la cohorte {cid} ({idx}/{len(cohort_ids)})…",
+                f"Fetching cohort {cid} users ({idx}/{len(cohort_ids)})…",
+            )
             users = fetch_cohort_users(cid, token)
             if users:
                 log.info("Cohort %s: got %d users", cid, len(users))

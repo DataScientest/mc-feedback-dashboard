@@ -14,22 +14,45 @@
 	import GradeChip from '$components/GradeChip.svelte';
 	import StateBlock from '$components/StateBlock.svelte';
 	import Skeleton from '$components/Skeleton.svelte';
+	import { i18n, t } from '$lib/i18n.svelte';
 
-	const RECAPS: { action: SlackAction; title: string; what: string }[] = [
+	// Textes en getters : t() est relu à chaque rendu, donc suit la langue
+	const RECAPS: { action: SlackAction; readonly title: string; readonly what: string }[] = [
 		{
 			action: 'wof',
-			title: 'Animateurs au-dessus de 4,8',
-			what: "Félicite les animateurs dont la note d'animation dépasse 4,8 sur les 30 derniers jours."
+			get title() {
+				return t('Animateurs au-dessus de 4,8', 'Hosts above 4.8');
+			},
+			get what() {
+				return t(
+					"Félicite les animateurs dont la note d'animation dépasse 4,8 sur les 30 derniers jours.",
+					'Congratulates hosts whose hosting rating is above 4.8 over the last 30 days.'
+				);
+			}
 		},
 		{
 			action: 'wos',
-			title: 'Animateurs sous 4,0',
-			what: "Signale les animateurs dont la note d'animation est sous 4,0 sur les 30 derniers jours."
+			get title() {
+				return t('Animateurs sous 4,0', 'Hosts below 4.0');
+			},
+			get what() {
+				return t(
+					"Signale les animateurs dont la note d'animation est sous 4,0 sur les 30 derniers jours.",
+					'Flags hosts whose hosting rating is below 4.0 over the last 30 days.'
+				);
+			}
 		},
 		{
 			action: 'bad',
-			title: 'Sessions peu appréciées',
-			what: 'Liste les sessions de la semaine dont la masterclass a reçu une note moyenne sous 4,0.'
+			get title() {
+				return t('Sessions peu appréciées', 'Poorly rated sessions');
+			},
+			get what() {
+				return t(
+					'Liste les sessions de la semaine dont la masterclass a reçu une note moyenne sous 4,0.',
+					"Lists this week's sessions whose masterclass received an average rating below 4.0."
+				);
+			}
 		}
 	];
 
@@ -52,12 +75,26 @@
 		sending = true;
 		try {
 			await api.post('/slack/send', { action });
-			toasts.success(`Récap « ${RECAPS.find((r) => r.action === action)?.title} » publié sur ${channel}.`);
+			const title = RECAPS.find((r) => r.action === action)?.title;
+			toasts.success(t(`Récap « ${title} » publié sur ${channel}.`, `Recap “${title}” posted to ${channel}.`));
 			confirming = null;
 		} catch (e) {
-			toasts.error(e instanceof ApiError ? e.message : "L'envoi a échoué.");
+			toasts.error(e instanceof ApiError ? e.message : t("L'envoi a échoué.", 'Sending failed.'));
 		} finally {
 			sending = false;
+		}
+	}
+
+	let pinging = $state(false);
+	async function ping() {
+		pinging = true;
+		try {
+			await api.post('/slack/ping', {});
+			toasts.success(t(`Message « test » envoyé dans ${channel}.`, `“test” message sent to ${channel}.`));
+		} catch (e) {
+			toasts.error(e instanceof ApiError ? e.message : t("Le test Slack a échoué.", 'Slack test failed.'));
+		} finally {
+			pinging = false;
 		}
 	}
 
@@ -68,16 +105,29 @@
 </script>
 
 <PageHeader
-	title="Récaps Slack"
-	subtitle={channel ? `Publiés dans ${channel}. Vérifiez l'aperçu avant d'envoyer.` : 'Aucun canal Slack configuré'}
-/>
+	title={t('Récaps Slack', 'Slack recaps')}
+	subtitle={channel
+		? t(`Publiés dans ${channel}. Vérifiez l'aperçu avant d'envoyer.`, `Posted to ${channel}. Check the preview before sending.`)
+		: t('Aucun canal Slack configuré', 'No Slack channel configured')}
+>
+	{#snippet tools()}
+		{#if channel}
+			<Button variant="ghost" size="sm" loading={pinging} onclick={ping} title={t(`Envoie « test » dans ${channel}`, `Sends “test” to ${channel}`)}>
+				{t('Tester Slack', 'Test Slack')}
+			</Button>
+		{/if}
+	{/snippet}
+</PageHeader>
 
 {#if !channel && app.session}
 	<Panel>
 		<StateBlock
 			kind="empty"
-			title="Aucun canal Slack configuré"
-			message="Renseignez la variable SLACK_CHANNEL sur le serveur pour activer l'envoi. Les aperçus restent consultables."
+			title={t('Aucun canal Slack configuré', 'No Slack channel configured')}
+			message={t(
+				"Renseignez la variable SLACK_CHANNEL sur le serveur pour activer l'envoi. Les aperçus restent consultables.",
+				'Set the SLACK_CHANNEL variable on the server to enable sending. Previews remain available.'
+			)}
 			compact
 		/>
 	</Panel>
@@ -95,21 +145,26 @@
 				{:else if p.status === 'error'}
 					<StateBlock error={p.error} onretry={() => p.load()} compact />
 				{:else if items.length === 0}
-					<p class="none">Rien à publier pour l'instant : le message serait vide, l'envoi est désactivé.</p>
+					<p class="none">
+						{t(
+							"Rien à publier pour l'instant : le message serait vide, l'envoi est désactivé.",
+							'Nothing to post yet: the message would be empty, so sending is disabled.'
+						)}
+					</p>
 				{:else}
-					<p class="count">Aperçu : {plural(items.length, 'ligne', 'lignes')}</p>
+					<p class="count">{t('Aperçu :', 'Preview:')} {plural(items.length, t('ligne', 'line'), t('lignes', 'lines'))}</p>
 					<ul class="items">
 						{#each items as it, i (i)}
 							<li>
 								{#if r.action === 'bad'}
 									<span class="main">
 										<a href="{base}/masterclasses/{encodeURIComponent(str(it.masterclass))}">{str(it.masterclass)}</a>
-										<small>{personLabel(str(it.animator))} · {day(str(it.date))} · {plural(num(it.reviews) ?? 0, 'avis', 'avis')}</small>
+										<small>{personLabel(str(it.animator))} · {day(str(it.date))} · {plural(num(it.reviews) ?? 0, t('avis', 'review'), t('avis', 'reviews'))}</small>
 									</span>
 								{:else}
 									<span class="main">
 										<a href="{base}/animateurs/{encodeURIComponent(str(it.animator))}">{personLabel(str(it.animator))}</a>
-										<small>{plural(num(it.sessions) ?? 0, 'session', 'sessions')}{(num(it.streak_months) ?? 0) > 1 ? ` · ${it.streak_months} mois de suite` : ''}</small>
+										<small>{plural(num(it.sessions) ?? 0, 'session', 'sessions')}{(num(it.streak_months) ?? 0) > 1 ? t(` · ${it.streak_months} mois de suite`, ` · ${it.streak_months} months in a row`) : ''}</small>
 									</span>
 								{/if}
 								<GradeChip value={num(it.average)} />
@@ -125,7 +180,7 @@
 						disabled={!channel || p.status !== 'ready' || items.length === 0}
 						onclick={() => (confirming = r.action)}
 					>
-						Envoyer sur Slack…
+						{t('Envoyer sur Slack…', 'Send to Slack…')}
 					</Button>
 				</div>
 			</Panel>
@@ -134,21 +189,26 @@
 
 	<Dialog
 		open={confirming !== null}
-		title="Publier ce récap sur Slack ?"
+		title={t('Publier ce récap sur Slack ?', 'Post this recap to Slack?')}
 		size="sm"
 		dismissible={!sending}
 		onclose={() => (confirming = null)}
 	>
 		{#if current}
 			<p class="confirm">
-				Le récap <b>{current.title}</b> ({plural(currentItems, 'ligne', 'lignes')}) sera publié dans <b>{channel}</b>, visible
-				par tous les membres du canal. Un message publié ne peut pas être retiré depuis ce tableau de bord.
+				{#if i18n.locale === 'en'}
+					The recap <b>{current.title}</b> ({plural(currentItems, 'line', 'lines')}) will be posted to <b>{channel}</b>, visible
+					to all channel members. A posted message cannot be removed from this dashboard.
+				{:else}
+					Le récap <b>{current.title}</b> ({plural(currentItems, 'ligne', 'lignes')}) sera publié dans <b>{channel}</b>, visible
+					par tous les membres du canal. Un message publié ne peut pas être retiré depuis ce tableau de bord.
+				{/if}
 			</p>
 		{/if}
 		{#snippet actions()}
-			<Button onclick={() => (confirming = null)} disabled={sending}>Annuler</Button>
+			<Button onclick={() => (confirming = null)} disabled={sending}>{t('Annuler', 'Cancel')}</Button>
 			<Button variant="primary" icon="send" loading={sending} onclick={send}>
-				{sending ? 'Publication…' : `Publier dans ${channel}`}
+				{sending ? t('Publication…', 'Posting…') : t(`Publier dans ${channel}`, `Post to ${channel}`)}
 			</Button>
 		{/snippet}
 	</Dialog>

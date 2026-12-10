@@ -6,6 +6,7 @@
 	import { resource } from '$lib/resource.svelte';
 	import { count, day, grade, longDay, month, personLabel, plural, rawGrade } from '$lib/format';
 	import { describeSeries, monthPoints } from '$lib/periods';
+	import { t } from '$lib/i18n.svelte';
 	import { readInt, writeParams } from '$lib/url-state';
 	import type { AnimateurDetail, MonthlyTrend } from '$lib/types';
 	import PageHeader from '$components/PageHeader.svelte';
@@ -56,41 +57,47 @@
 		const s = d.stats;
 		return [
 			{
-				label: "Note d'animation",
+				label: t("Note d'animation", 'Hosting rating'),
 				value: grade(s.average),
 				unit: '/5',
-				note: `30 jours : ${grade(s.average_30d)}`
+				note: t(`30 jours : ${grade(s.average_30d)}`, `30 days: ${grade(s.average_30d)}`)
 			},
-			{ label: 'Sessions', value: count(s.sessions), note: `30 jours : ${count(s.sessions_30d)}` },
+			{ label: 'Sessions', value: count(s.sessions), note: t(`30 jours : ${count(s.sessions_30d)}`, `30 days: ${count(s.sessions_30d)}`) },
 			{
-				label: `Rang, ${s.rank_min_sessions} sessions minimum`,
+				label: t(`Rang, ${s.rank_min_sessions} sessions minimum`, `Rank, ${s.rank_min_sessions} sessions minimum`),
 				value: s.rank == null ? '–' : String(s.rank),
-				unit: s.rank != null ? `e sur ${s.ranked}` : undefined,
+				unit: s.rank != null ? t(`e sur ${s.ranked}`, ` of ${s.ranked}`) : undefined,
 				note:
 					s.rank == null
-						? `non classé : moins de ${s.rank_min_sessions} sessions`
+						? t(`non classé : moins de ${s.rank_min_sessions} sessions`, `unranked: fewer than ${s.rank_min_sessions} sessions`)
 						: s.rank_30d != null
-							? `30 jours : ${s.rank_30d}e sur ${s.ranked_30d}`
-							: 'aucune session sur 30 jours'
+							? t(`30 jours : ${s.rank_30d}e sur ${s.ranked_30d}`, `30 days: ${s.rank_30d} of ${s.ranked_30d}`)
+							: t('aucune session sur 30 jours', 'no session in 30 days')
 			},
 			d.best_masterclass
 				? {
-						label: 'Masterclass la mieux notée',
+						label: t('Masterclass la mieux notée', 'Highest-rated masterclass'),
 						value: d.best_masterclass.name,
 						small: true,
 						chip: d.best_masterclass.average,
-						note: d.best_masterclass.sessions != null ? `sur ${plural(d.best_masterclass.sessions, 'session', 'sessions')}` : undefined
+						note:
+							d.best_masterclass.sessions != null
+								? t(`sur ${plural(d.best_masterclass.sessions, 'session', 'sessions')}`, `over ${plural(d.best_masterclass.sessions, 'session', 'sessions')}`)
+								: undefined
 					}
-				: { label: 'Masterclass la mieux notée', value: '–', small: true },
+				: { label: t('Masterclass la mieux notée', 'Highest-rated masterclass'), value: '–', small: true },
 			d.worst_masterclass
 				? {
-						label: 'Masterclass la moins bien notée',
+						label: t('Masterclass la moins bien notée', 'Lowest-rated masterclass'),
 						value: d.worst_masterclass.name,
 						small: true,
 						chip: d.worst_masterclass.average,
-						note: d.worst_masterclass.sessions != null ? `sur ${plural(d.worst_masterclass.sessions, 'session', 'sessions')}` : undefined
+						note:
+							d.worst_masterclass.sessions != null
+								? t(`sur ${plural(d.worst_masterclass.sessions, 'session', 'sessions')}`, `over ${plural(d.worst_masterclass.sessions, 'session', 'sessions')}`)
+								: undefined
 					}
-				: { label: 'Masterclass la moins bien notée', value: '–', small: true }
+				: { label: t('Masterclass la moins bien notée', 'Lowest-rated masterclass'), value: '–', small: true }
 		];
 	});
 
@@ -102,15 +109,19 @@
 <PageHeader
 	title={name}
 	subtitle={d
-		? `${d.active ? 'Actif' : 'Sans session depuis 30 jours'}${d.last_session ? ` · dernière session le ${longDay(d.last_session)}` : ''}${d.email !== name ? ` · ${d.email}` : ''}`
+		? `${d.active ? t('Actif', 'Active') : t('Sans session depuis 30 jours', 'No session in the last 30 days')}${d.last_session ? t(` · dernière session le ${longDay(d.last_session)}`, ` · last session on ${longDay(d.last_session)}`) : ''}${d.email !== name ? ` · ${d.email}` : ''}`
 		: undefined}
-	crumbs={[{ label: 'Animateurs', href: `${base}/animateurs` }, ...(d?.role ? [{ label: d.role }] : [])]}
+	crumbs={[{ label: t('Animateurs', 'Hosts'), href: `${base}/animateurs` }, ...(d?.role ? [{ label: d.role }] : [])]}
 />
 
 {#if detail.status === 'error' && detail.error?.status === 404}
 	<Panel>
-		<StateBlock kind="empty" title="Animateur introuvable" message="Aucun avis pour « {email} » avec le filtre de langue actuel.">
-			<a href="{base}/animateurs">Voir tous les animateurs</a>
+		<StateBlock
+			kind="empty"
+			title={t('Animateur introuvable', 'Host not found')}
+			message={t(`Aucun avis pour « ${email} » avec le filtre de langue actuel.`, `No reviews for “${email}” with the current language filter.`)}
+		>
+			<a href="{base}/animateurs">{t('Voir tous les animateurs', 'See all hosts')}</a>
 		</StateBlock>
 	</Panel>
 {:else if detail.status === 'error'}
@@ -120,23 +131,23 @@
 {:else}
 	<Stats items={stats} />
 
-	<Section title="Évolution">
+	<Section title={t('Évolution', 'Trend')}>
 		<div class="grid-2">
 			{#if trend.status === 'ready'}
 				<ChartCard
-					title="Note d'animation par mois"
-					caption="12 derniers mois, mois en cours en point creux"
+					title={t("Note d'animation par mois", 'Hosting rating by month')}
+					caption={t('12 derniers mois, mois en cours en point creux', 'Last 12 months, current month as a hollow dot')}
 					empty={points.every((p) => p.value == null)}
 				>
 					{#snippet chart()}
-						<LineChart {points} label={describeSeries(points, `Note d'animation de ${name} par mois`)} />
+						<LineChart {points} label={describeSeries(points, t(`Note d'animation de ${name} par mois`, `Hosting rating of ${name} by month`))} />
 					{/snippet}
 					{#snippet table()}
 						<table>
-							<thead><tr><th>Mois</th><th class="r">Note</th><th class="r">Notes</th><th class="r">Sessions</th></tr></thead>
+							<thead><tr><th>{t('Mois', 'Month')}</th><th class="r">{t('Note', 'Rating')}</th><th class="r">{t('Notes', 'Ratings')}</th><th class="r">Sessions</th></tr></thead>
 							<tbody>
 								{#each trend.data?.months ?? [] as m (m.start)}
-									<tr><td>{month(m.start, true)}{m.complete ? '' : ' (en cours)'}</td><td class="r">{grade(m.average)}</td><td class="r">{count(m.grades)}</td><td class="r">{count(m.sessions)}</td></tr>
+									<tr><td>{month(m.start, true)}{m.complete ? '' : t(' (en cours)', ' (in progress)')}</td><td class="r">{grade(m.average)}</td><td class="r">{count(m.grades)}</td><td class="r">{count(m.sessions)}</td></tr>
 								{/each}
 							</tbody>
 						</table>
@@ -149,20 +160,26 @@
 			{/if}
 
 			<ChartCard
-				title="{d.recent_sessions.length} dernières sessions"
-				caption="Hauteur et couleur : note d'animation de la session. Chiffres sous 4 et pour la dernière."
+				title={t(`${d.recent_sessions.length} dernières sessions`, `Last ${d.recent_sessions.length} sessions`)}
+				caption={t(
+					"Hauteur et couleur : note d'animation de la session. Chiffres sous 4 et pour la dernière.",
+					'Height and colour: the session’s hosting rating. Values shown below 4 and for the latest.'
+				)}
 				empty={d.recent_sessions.length === 0}
 			>
 				{#snippet chart()}
 					<SessionStrip
 						points={d.recent_sessions}
 						height={120}
-						label="{d.recent_sessions.length} dernières sessions : {d.recent_sessions.filter((s) => (s.average ?? 5) < 4).length} sous 4,0."
+						label={t(
+							`${d.recent_sessions.length} dernières sessions : ${d.recent_sessions.filter((s) => (s.average ?? 5) < 4).length} sous 4,0.`,
+							`Last ${d.recent_sessions.length} sessions: ${d.recent_sessions.filter((s) => (s.average ?? 5) < 4).length} below 4.0.`
+						)}
 					/>
 				{/snippet}
 				{#snippet table()}
 					<table>
-						<thead><tr><th>Date</th><th>Masterclass</th><th class="r">Note</th></tr></thead>
+						<thead><tr><th>Date</th><th>Masterclass</th><th class="r">{t('Note', 'Rating')}</th></tr></thead>
 						<tbody>
 							{#each [...d.recent_sessions].reverse() as s (s.meeting_id)}
 								<tr><td>{day(s.date)}</td><td>{s.masterclass}</td><td class="r">{grade(s.average)}</td></tr>
@@ -175,7 +192,10 @@
 		</div>
 	</Section>
 
-	<Section title="Masterclasses animées" note="Note d'animation sur tout l'historique, échelle fixe de 1 à 5">
+	<Section
+		title={t('Masterclasses animées', 'Masterclasses hosted')}
+		note={t("Note d'animation sur tout l'historique, échelle fixe de 1 à 5", 'Hosting rating over all history, fixed 1 to 5 scale')}
+	>
 		<Panel>
 			{#if d.masterclasses.length}
 				<div class="pad-top">
@@ -191,14 +211,17 @@
 					/>
 				</div>
 			{:else}
-				<StateBlock kind="empty" title="Aucune masterclass" compact />
+				<StateBlock kind="empty" title={t('Aucune masterclass', 'No masterclasses')} compact />
 			{/if}
 		</Panel>
 	</Section>
 
 	<Section
-		title="Avis des apprenants"
-		note="{plural(d.comments.length, 'avis', 'avis')} sur les {d.window.days} derniers jours{d.window.negative_only ? ', masterclass notée 3 ou moins' : ''}"
+		title={t('Avis des apprenants', 'Learner reviews')}
+		note={t(
+			`${plural(d.comments.length, 'avis', 'avis')} sur les ${d.window.days} derniers jours${d.window.negative_only ? ', masterclass notée 3 ou moins' : ''}`,
+			`${plural(d.comments.length, 'review', 'reviews')} in the last ${d.window.days} days${d.window.negative_only ? ', masterclass rated 3 or below' : ''}`
+		)}
 	>
 		<Panel>
 			<ReviewWindow bind:days bind:negativeOnly onchange={sync} />
@@ -206,22 +229,25 @@
 				{#if d.comments.length === 0}
 					<StateBlock
 						kind="empty"
-						title="Aucun avis écrit sur cette période"
-						message="Élargissez la période{negativeOnly ? ' ou affichez aussi les avis positifs' : ''}."
+						title={t('Aucun avis écrit sur cette période', 'No written reviews in this period')}
+						message={t(
+							`Élargissez la période${negativeOnly ? ' ou affichez aussi les avis positifs' : ''}.`,
+							`Widen the period${negativeOnly ? ' or show positive reviews too' : ''}.`
+						)}
 					/>
 				{:else}
 					{#each d.comments as c (c.user_id + c.meeting_id)}
 						<Review
 							comment={c.comment}
 							grade={c.animator_grade}
-							gradeLabel="Note d'animation"
+							gradeLabel={t("Note d'animation", 'Hosting rating')}
 							date={c.date}
 							meetingId={c.meeting_id}
 							learner={c.user_fullname}
 							learnerId={c.user_id}
 							meta={[
 								{ label: c.masterclass, href: `${base}/masterclasses/${encodeURIComponent(c.masterclass)}` },
-								...(c.content_grade != null ? [{ label: `Masterclass notée ${rawGrade(c.content_grade)}/5` }] : [])
+								...(c.content_grade != null ? [{ label: t(`Masterclass notée ${rawGrade(c.content_grade)}/5`, `Masterclass rated ${rawGrade(c.content_grade)}/5`) }] : [])
 							]}
 						/>
 					{/each}
@@ -230,13 +256,19 @@
 		</Panel>
 	</Section>
 
-	<Section title="Sessions" note="{plural(d.sessions.length, 'session', 'sessions')} sur les {d.window.days} derniers jours, note d'animation">
+	<Section
+		title="Sessions"
+		note={t(
+			`${plural(d.sessions.length, 'session', 'sessions')} sur les ${d.window.days} derniers jours, note d'animation`,
+			`${plural(d.sessions.length, 'session', 'sessions')} in the last ${d.window.days} days, hosting rating`
+		)}
+	>
 		<Panel>
 			{#if d.sessions.length}
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<div class="scroll" tabindex="0" role="region" aria-label="Sessions de la période"><SessionTable rows={d.sessions} /></div>
+				<div class="scroll" tabindex="0" role="region" aria-label={t('Sessions de la période', 'Sessions in this period')}><SessionTable rows={d.sessions} /></div>
 			{:else}
-				<StateBlock kind="empty" title="Aucune session sur cette période" compact />
+				<StateBlock kind="empty" title={t('Aucune session sur cette période', 'No sessions in this period')} compact />
 			{/if}
 		</Panel>
 	</Section>

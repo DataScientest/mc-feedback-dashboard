@@ -3,6 +3,7 @@
 	import { scaleLinear } from 'd3-scale';
 	import { band } from '$lib/grades';
 	import { count as fmtCount } from '$lib/format';
+	import { t } from '$lib/i18n.svelte';
 
 	let {
 		counts,
@@ -40,8 +41,8 @@
 					{#if h > 0}
 						<path d="M{x0},{height - m.bottom}V{top + 4}q0,-4 4,-4h{barW - 8}q4,0 4,4V{height - m.bottom}z" />
 					{/if}
-					<text class="pct" x={x0 + barW / 2} y={top - 7} text-anchor="middle">{pct(c.count)} %</text>
-					<text class="axis" x={x0 + barW / 2} y={height - m.bottom + 15} text-anchor="middle">note {c.grade}</text>
+					<text class="pct" x={x0 + barW / 2} y={top - 7} text-anchor="middle">{t(`${pct(c.count)} %`, `${pct(c.count)}%`)}</text>
+					<text class="axis" x={x0 + barW / 2} y={height - m.bottom + 15} text-anchor="middle">{t(`note ${c.grade}`, `rating ${c.grade}`)}</text>
 					<text class="axis small" x={x0 + barW / 2} y={height - m.bottom + 29} text-anchor="middle"
 						>{fmtCount(c.count)}</text
 					>

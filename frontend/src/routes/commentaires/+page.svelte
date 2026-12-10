@@ -4,6 +4,7 @@
 	import { resource } from '$lib/resource.svelte';
 	import { personLabel, plural, rawGrade } from '$lib/format';
 	import { readInt, readInts, writeParams } from '$lib/url-state';
+	import { t } from '$lib/i18n.svelte';
 	import type { CommentsResult } from '$lib/types';
 	import PageHeader from '$components/PageHeader.svelte';
 	import Panel from '$components/Panel.svelte';
@@ -56,40 +57,49 @@
 	}
 </script>
 
-<PageHeader title="Commentaires" subtitle="Avis écrits par les apprenants, filtrés par note de la masterclass, longueur et période" />
+<PageHeader
+	title={t('Commentaires', 'Comments')}
+	subtitle={t(
+		'Avis écrits par les apprenants, filtrés par note de la masterclass, longueur et période',
+		'Written learner reviews, filtered by masterclass rating, length and period'
+	)}
+/>
 
 <FilterBar>
 	<div class="filter">
-		<span class="filter-label">Note de la masterclass</span>
-		<GradeToggles bind:value={grades} label="Note de la masterclass" onchange={sync} />
+		<span class="filter-label">{t('Note de la masterclass', 'Masterclass rating')}</span>
+		<GradeToggles bind:value={grades} label={t('Note de la masterclass', 'Masterclass rating')} onchange={sync} />
 	</div>
 	<div class="filter">
-		<span class="filter-label">Période</span>
+		<span class="filter-label">{t('Période', 'Period')}</span>
 		<Segmented
 			bind:value={days}
-			label="Période"
+			label={t('Période', 'Period')}
 			onchange={sync}
-			options={PERIODS.map((d) => ({ value: d, label: `${d} j`, title: `${d} derniers jours` }))}
+			options={PERIODS.map((d) => ({ value: d, label: t(`${d} j`, `${d} d`), title: t(`${d} derniers jours`, `Last ${d} days`) }))}
 		/>
 	</div>
 	<div class="filter">
-		<span class="filter-label">Longueur minimale</span>
+		<span class="filter-label">{t('Longueur minimale', 'Minimum length')}</span>
 		<Segmented
 			bind:value={words}
-			label="Longueur minimale de l'avis"
+			label={t("Longueur minimale de l'avis", 'Minimum review length')}
 			onchange={sync}
-			options={LENGTHS.map((w) => ({ value: w, label: plural(w, 'mot', 'mots') }))}
+			options={LENGTHS.map((w) => ({ value: w, label: plural(w, t('mot', 'word'), t('mots', 'words')) }))}
 		/>
 	</div>
 	{#snippet aside()}
-		{#if !isDefault}<Button variant="ghost" size="sm" onclick={reset}>Réinitialiser</Button>{/if}
+		{#if !isDefault}<Button variant="ghost" size="sm" onclick={reset}>{t('Réinitialiser', 'Reset')}</Button>{/if}
 	{/snippet}
 </FilterBar>
 
 <Section
-	title="Avis"
+	title={t('Avis', 'Reviews')}
 	note={list.status === 'ready'
-		? `${plural(comments.length, 'avis', 'avis')} sur les ${days} derniers jours`
+		? t(
+				`${plural(comments.length, 'avis', 'avis')} sur les ${days} derniers jours`,
+				`${plural(comments.length, 'review', 'reviews')} in the last ${days} days`
+			)
 		: undefined}
 >
 	<Panel>
@@ -101,31 +111,37 @@
 			{:else if comments.length === 0}
 				<StateBlock
 					kind="empty"
-					title="Aucun avis pour ces filtres"
-					message="Élargissez la période, ajoutez des notes ou réduisez la longueur minimale."
+					title={t('Aucun avis pour ces filtres', 'No reviews match these filters')}
+					message={t(
+						'Élargissez la période, ajoutez des notes ou réduisez la longueur minimale.',
+						'Widen the period, add ratings or lower the minimum length.'
+					)}
 				>
-					{#if !isDefault}<Button size="sm" onclick={reset}>Revenir aux filtres par défaut</Button>{/if}
+					{#if !isDefault}<Button size="sm" onclick={reset}>{t('Revenir aux filtres par défaut', 'Back to default filters')}</Button>{/if}
 				</StateBlock>
 			{:else}
 				{#each shown as c (c.user_id + c.meeting_id)}
 					<Review
 						comment={c.comment}
 						grade={c.content_grade}
-						gradeLabel="Note de la masterclass"
+						gradeLabel={t('Note de la masterclass', 'Masterclass rating')}
 						date={c.date}
 						meetingId={c.meeting_id}
 						learner={c.user_fullname}
 						learnerId={c.user_id}
 						meta={[
 							{ label: c.masterclass, href: `${base}/masterclasses/${encodeURIComponent(c.masterclass)}` },
-							{ label: `Animé par ${personLabel(c.animator)}`, href: `${base}/animateurs/${encodeURIComponent(c.animator)}` },
-							...(c.animator_grade != null ? [{ label: `Animation notée ${rawGrade(c.animator_grade)}/5` }] : [])
+							{ label: t(`Animé par ${personLabel(c.animator)}`, `Hosted by ${personLabel(c.animator)}`), href: `${base}/animateurs/${encodeURIComponent(c.animator)}` },
+							...(c.animator_grade != null ? [{ label: t(`Animation notée ${rawGrade(c.animator_grade)}/5`, `Hosting rated ${rawGrade(c.animator_grade)}/5`) }] : [])
 						]}
 					/>
 				{/each}
 				{#if comments.length > limit}
 					<button class="more" type="button" onclick={() => (limit += PAGE)}>
-						Afficher {Math.min(PAGE, comments.length - limit)} avis de plus ({comments.length - limit} restants)
+						{t(
+							`Afficher ${Math.min(PAGE, comments.length - limit)} avis de plus (${comments.length - limit} restants)`,
+							`Show ${Math.min(PAGE, comments.length - limit)} more reviews (${comments.length - limit} left)`
+						)}
 					</button>
 				{/if}
 			{/if}

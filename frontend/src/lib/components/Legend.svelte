@@ -1,16 +1,17 @@
 <script lang="ts">
 	// Légende de l'échelle des notes, partagée par toutes les visualisations
 	import type { Band } from '$lib/grades';
+	import { t } from '$lib/i18n.svelte';
 
-	const ITEMS: { band: Band; label: string }[] = [
-		{ band: 'crit', label: '3 ou moins · critique' },
-		{ band: 'watch', label: 'moins de 4 · à surveiller' },
-		{ band: 'ok', label: '4 à 4,8 · correct' },
-		{ band: 'top', label: '4,8 et plus · excellent' }
-	];
+	const ITEMS: { band: Band; label: string }[] = $derived([
+		{ band: 'crit', label: t('3 ou moins · critique', '3 or less · critical') },
+		{ band: 'watch', label: t('moins de 4 · à surveiller', 'under 4 · to watch') },
+		{ band: 'ok', label: t('4 à 4,8 · correct', '4 to 4.8 · fair') },
+		{ band: 'top', label: t('4,8 et plus · excellent', '4.8 and above · excellent') }
+	]);
 </script>
 
-<ul class="legend" aria-label="Échelle des notes">
+<ul class="legend" aria-label={t('Échelle des notes', 'Rating scale')}>
 	{#each ITEMS as item (item.band)}
 		<li><i class={item.band}></i>{item.label}</li>
 	{/each}

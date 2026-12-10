@@ -6,6 +6,7 @@
 	import { band, BAND_LABEL } from '$lib/grades';
 	import { count, grade } from '$lib/format';
 	import type { TechAway } from '$lib/types';
+	import { t } from '$lib/i18n.svelte';
 	import PageHeader from '$components/PageHeader.svelte';
 	import PageSkeleton from '$components/PageSkeleton.svelte';
 	import Panel from '$components/Panel.svelte';
@@ -30,10 +31,10 @@
 	const loaded = firstLoad(() => [ta]);
 </script>
 
-<PageHeader title="TechAway" subtitle="Note de contenu par verticale, niveau et TP">
+<PageHeader title="TechAway" subtitle={t('Note de contenu par verticale, niveau et TP', 'Content rating by vertical, level and lab')}>
 	{#snippet tools()}
 		<Button icon="refresh" loading={app.refreshing.techaway} onclick={() => app.refresh('techaway')}>
-			{app.refreshing.techaway ? 'Téléchargement…' : 'Télécharger les données TechAway'}
+			{app.refreshing.techaway ? t('Téléchargement…', 'Downloading…') : t('Télécharger les données TechAway', 'Download TechAway data')}
 		</Button>
 	{/snippet}
 </PageHeader>
@@ -46,36 +47,44 @@
 	<Panel>
 		<StateBlock
 			kind="empty"
-			title="Aucune donnée TechAway"
-			message="Téléchargez les exports TechAway depuis Nexus, ou importez les fichiers CSV TechAway."
+			title={t('Aucune donnée TechAway', 'No TechAway data')}
+			message={t(
+				'Téléchargez les exports TechAway depuis Nexus, ou importez les fichiers CSV TechAway.',
+				'Download the TechAway exports from Nexus, or import the TechAway CSV files.'
+			)}
 		>
 			<Button size="sm" variant="primary" loading={app.refreshing.techaway} onclick={() => app.refresh('techaway')}>
-				Télécharger les données TechAway
+				{t('Télécharger les données TechAway', 'Download TechAway data')}
 			</Button>
 		</StateBlock>
 	</Panel>
 {:else}
 	<div class="grid">
-		<Panel title="Niveau × TP" headingLevel={2}>
+		<Panel title={t('Niveau × TP', 'Level × lab')} headingLevel={2}>
 			{#snippet aside()}<Legend />{/snippet}
 			{#if noTpData}
 				<p class="partial" role="status">
-					Aucune réponse rattachée à un TP : les exports TechAway par TP n'ont pas encore été téléchargés ou importés.
-					Les moyennes par verticale ci-contre portent sur les autres avis classés dans ces verticales.
+					{t(
+						"Aucune réponse rattachée à un TP : les exports TechAway par TP n'ont pas encore été téléchargés ou importés. Les moyennes par verticale ci-contre portent sur les autres avis classés dans ces verticales.",
+						'No responses linked to a lab: the per-lab TechAway exports have not been downloaded or imported yet. The per-vertical averages alongside cover the other reviews filed under these verticals.'
+					)}
 				</p>
 			{/if}
 			<!-- Zone défilante en mobile : atteignable au clavier pour défiler -->
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<div class="scroll" tabindex="0" role="region" aria-label="Notes par niveau et TP">
+			<div class="scroll" tabindex="0" role="region" aria-label={t('Notes par niveau et TP', 'Ratings by level and lab')}>
 				<table class="heat">
 					<caption class="visually-hidden">
-						Note moyenne du contenu par verticale, niveau et TP. Les cases vides n'ont reçu aucune réponse.
+						{t(
+							"Note moyenne du contenu par verticale, niveau et TP. Les cases vides n'ont reçu aucune réponse.",
+							'Average content rating by vertical, level and lab. Empty cells received no responses.'
+						)}
 					</caption>
 					<thead>
 						<tr>
-							<th scope="col"><span class="visually-hidden">Verticale et niveau</span></th>
-							{#each tps as tp (tp)}<th scope="col">TP {tp}</th>{/each}
-							<th scope="col" class="avg">Niveau</th>
+							<th scope="col"><span class="visually-hidden">{t('Verticale et niveau', 'Vertical and level')}</span></th>
+							{#each tps as tp (tp)}<th scope="col">{t(`TP ${tp}`, `Lab ${tp}`)}</th>{/each}
+							<th scope="col" class="avg">{t('Niveau', 'Level')}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -90,12 +99,17 @@
 										{@const cell = l.tps.find((t) => t.tp === tp)}
 										{#if cell && cell.average != null}
 											<td class={band(cell.average)}>
-												<a href="{base}/masterclasses/{encodeURIComponent(cell.masterclass)}" title="{cell.masterclass} · {count(cell.grades)} notes · {BAND_LABEL[band(cell.average)]}"
-													>{grade(cell.average)}<span class="visually-hidden">, {BAND_LABEL[band(cell.average)]}, {count(cell.grades)} notes, TP {tp} : voir la masterclass</span></a
+												<a href="{base}/masterclasses/{encodeURIComponent(cell.masterclass)}" title="{cell.masterclass} · {count(cell.grades)} {t('notes', 'ratings')} · {BAND_LABEL[band(cell.average)]}"
+													>{grade(cell.average)}<span class="visually-hidden"
+														>{t(
+															`, ${BAND_LABEL[band(cell.average)]}, ${count(cell.grades)} notes, TP ${tp} : voir la masterclass`,
+															`, ${BAND_LABEL[band(cell.average)]}, ${count(cell.grades)} ratings, lab ${tp}: see the masterclass`
+														)}</span
+													></a
 												>
 											</td>
 										{:else}
-											<td class="na"><span aria-hidden="true">–</span><span class="visually-hidden">aucune réponse</span></td>
+											<td class="na"><span aria-hidden="true">–</span><span class="visually-hidden">{t('aucune réponse', 'no responses')}</span></td>
 										{/if}
 									{/each}
 									<td class="avg">{grade(l.average)}</td>
@@ -107,12 +121,12 @@
 			</div>
 		</Panel>
 
-		<Panel title="Par verticale" headingLevel={2}>
-			<p class="cap">Moyenne de toutes les réponses, échelle fixe de 1 à 5</p>
+		<Panel title={t('Par verticale', 'By vertical')} headingLevel={2}>
+			<p class="cap">{t('Moyenne de toutes les réponses, échelle fixe de 1 à 5', 'Average of all responses, fixed 1 to 5 scale')}</p>
 			<BarList
 				nowrapName
-				nameHeader="Verticale"
-				countUnit={['niveau', 'niveaux']}
+				nameHeader={t('Verticale', 'Vertical')}
+				countUnit={[t('niveau', 'level'), t('niveaux', 'levels')]}
 				rows={verticals.map((v) => ({ label: v.name, average: v.average, count: v.levels.length }))}
 			/>
 		</Panel>

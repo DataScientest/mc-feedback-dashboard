@@ -6,6 +6,8 @@
  * - Erreurs normalisées en ApiError { code, message, status }.
  */
 
+import { t } from './i18n.svelte';
+
 const API = '/api/v1';
 const CSRF_COOKIE = 'csrf_token';
 
@@ -90,7 +92,11 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 		});
 	} catch (e) {
 		if ((e as Error).name === 'AbortError') throw e;
-		throw new ApiError('network', 'Le serveur ne répond pas. Vérifiez la connexion puis réessayez.', 0);
+		throw new ApiError(
+			'network',
+			t('Le serveur ne répond pas. Vérifiez la connexion puis réessayez.', 'The server is not responding. Check your connection and try again.'),
+			0
+		);
 	}
 
 	return readResponse<T>(res);
@@ -104,14 +110,22 @@ export async function readResponse<T>(res: Response): Promise<T> {
 	} catch {
 		// Refus du proxy (nginx), avant même l'application : pas de JSON
 		if (res.status === 413)
-			throw new ApiError('too_large', 'Fichiers trop volumineux pour le serveur : importez-les un par un.', 413);
+			throw new ApiError(
+				'too_large',
+				t('Fichiers trop volumineux pour le serveur : importez-les un par un.', 'Files too large for the server: import them one at a time.'),
+				413
+			);
 		if (res.status === 502 || res.status === 503 || res.status === 504)
-			throw new ApiError('unavailable', 'Le serveur est momentanément indisponible. Réessayez dans un instant.', res.status);
-		throw new ApiError('bad_response', 'Réponse inattendue du serveur.', res.status);
+			throw new ApiError(
+				'unavailable',
+				t('Le serveur est momentanément indisponible. Réessayez dans un instant.', 'The server is temporarily unavailable. Try again in a moment.'),
+				res.status
+			);
+		throw new ApiError('bad_response', t('Réponse inattendue du serveur.', 'Unexpected response from the server.'), res.status);
 	}
 
 	if (!res.ok || payload.error) {
-		const { code = 'error', message = 'Une erreur est survenue.', ...details } = payload.error ?? {};
+		const { code = 'error', message = t('Une erreur est survenue.', 'An error occurred.'), ...details } = payload.error ?? {};
 		if (res.status === 401) onUnauthorized();
 		throw new ApiError(code, message, res.status, details);
 	}

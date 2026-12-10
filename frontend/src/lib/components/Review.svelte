@@ -6,6 +6,7 @@
 	import { band, BAND_LABEL } from '$lib/grades';
 	import { day, rawGrade } from '$lib/format';
 	import Icon from './Icon.svelte';
+	import { t } from '$lib/i18n.svelte';
 
 	interface Props {
 		comment: string;
@@ -20,7 +21,7 @@
 
 	let { comment, grade, gradeLabel, date, meetingId, meta = [], learner, learnerId }: Props = $props();
 	const b = $derived(grade == null ? null : band(grade));
-	const scope = $derived(/animation/i.test(gradeLabel) ? 'animation' : 'masterclass');
+	const scope = $derived(/animation|host/i.test(gradeLabel) ? 'animation' : 'masterclass');
 	const NEXUS = 'https://nexus.datascientest.com';
 </script>
 
@@ -33,21 +34,25 @@
 			{/each}
 			{#if learner && learnerId}
 				<a class="ext" href="{NEXUS}/user/{encodeURIComponent(learnerId)}" target="_blank" rel="noopener noreferrer">
-					Apprenant : {learner}<Icon name="external" size={12} /><span class="visually-hidden"> (profil Nexus, nouvel onglet)</span>
+					{t('Apprenant :', 'Learner:')} {learner}<Icon name="external" size={12} /><span class="visually-hidden"
+						>{t(' (profil Nexus, nouvel onglet)', ' (Nexus profile, new tab)')}</span
+					>
 				</a>
 			{:else if learner}
-				<span>Apprenant : {learner}</span>
+				<span>{t('Apprenant :', 'Learner:')} {learner}</span>
 			{/if}
 			{#if meetingId}
 				<a class="ext" href="{NEXUS}/meeting/{meetingId}" target="_blank" rel="noopener noreferrer">
-					Session sur Nexus<Icon name="external" size={12} /><span class="visually-hidden"> (nouvel onglet)</span>
+					{t('Session sur Nexus', 'Session on Nexus')}<Icon name="external" size={12} /><span class="visually-hidden"
+						>{t(' (nouvel onglet)', ' (new tab)')}</span
+					>
 				</a>
 			{/if}
 		</div>
 	</div>
 	<div class="margin">
 		{#if b && grade != null}
-			<span class="g {b}" aria-label="{gradeLabel} : {rawGrade(grade)} sur 5">{rawGrade(grade)}<small>/5</small></span>
+			<span class="g {b}" aria-label={t(`${gradeLabel} : ${rawGrade(grade)} sur 5`, `${gradeLabel}: ${rawGrade(grade)} out of 5`)}>{rawGrade(grade)}<small>/5</small></span>
 			<span class="b {b}">{BAND_LABEL[b]}<span class="sc">&nbsp;· {scope}</span></span>
 		{:else}
 			<span class="g none">–</span>

@@ -5,6 +5,7 @@
 	 */
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
+	import { t } from '$lib/i18n.svelte';
 
 	interface Props {
 		open: boolean;
@@ -59,7 +60,7 @@
 			<h2 id={titleId}>{title}</h2>
 			{#if description}<p id="{titleId}-d">{description}</p>{/if}
 		</div>
-		<button class="close" type="button" onclick={close} disabled={!dismissible} aria-label="Fermer">
+		<button class="close" type="button" onclick={close} disabled={!dismissible} aria-label={t('Fermer', 'Close')}>
 			<Icon name="close" />
 		</button>
 	</header>

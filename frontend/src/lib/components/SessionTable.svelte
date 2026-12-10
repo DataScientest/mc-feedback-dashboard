@@ -4,6 +4,7 @@
 	import { count, day, rawGrade } from '$lib/format';
 	import type { SessionRow } from '$lib/types';
 	import GradeChip from './GradeChip.svelte';
+	import { t } from '$lib/i18n.svelte';
 
 	let { rows, showMasterclass = true }: { rows: SessionRow[]; showMasterclass?: boolean } = $props();
 	const NEXUS = 'https://nexus.datascientest.com';
@@ -12,12 +13,12 @@
 <table>
 	<thead>
 		<tr>
-			<th scope="col">Date</th>
+			<th scope="col">{t('Date', 'Date')}</th>
 			{#if showMasterclass}<th scope="col">Masterclass</th>{/if}
-			<th scope="col" class="r">Note</th>
-			<th scope="col" class="r hide-m">Avis</th>
-			<th scope="col" class="hide-m">Notes</th>
-			<th scope="col"><span class="visually-hidden">Lien Nexus</span></th>
+			<th scope="col" class="r">{t('Note', 'Rating')}</th>
+			<th scope="col" class="r hide-m">{t('Avis', 'Reviews')}</th>
+			<th scope="col" class="hide-m">{t('Notes', 'Ratings')}</th>
+			<th scope="col"><span class="visually-hidden">{t('Lien Nexus', 'Nexus link')}</span></th>
 		</tr>
 	</thead>
 	<tbody>
@@ -30,7 +31,9 @@
 				<td class="notes hide-m">{s.notes.filter((n) => n != null).map((n) => rawGrade(n)).join(' ')}</td>
 				<td class="r">
 					<a href="{NEXUS}/meeting/{s.meeting_id}" target="_blank" rel="noopener noreferrer"
-						>Nexus<span class="visually-hidden"> : session du {day(s.date)} (nouvel onglet)</span></a
+						>Nexus<span class="visually-hidden"
+							>{t(` : session du ${day(s.date)} (nouvel onglet)`, `: session of ${day(s.date)} (new tab)`)}</span
+						></a
 					>
 				</td>
 			</tr>

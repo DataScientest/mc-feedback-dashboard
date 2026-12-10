@@ -4,6 +4,7 @@
 	import { api } from '$lib/api';
 	import { resource } from '$lib/resource.svelte';
 	import { personLabel, plural } from '$lib/format';
+	import { t } from '$lib/i18n.svelte';
 	import { writeParams } from '$lib/url-state';
 	import type { AnimateurList } from '$lib/types';
 	import PageHeader from '$components/PageHeader.svelte';
@@ -46,18 +47,21 @@
 	}
 </script>
 
-<PageHeader title="Animateurs" subtitle="Tous les animateurs, groupés par rôle, avec leurs 10 dernières sessions" />
+<PageHeader
+	title={t('Animateurs', 'Hosts')}
+	subtitle={t('Tous les animateurs, groupés par rôle, avec leurs 10 dernières sessions', 'All hosts, grouped by role, with their last 10 sessions')}
+/>
 
 <FilterBar>
-	<Field label="Rechercher un animateur" id="anim-q">
-		<input id="anim-q" class="search" type="search" placeholder="Nom ou adresse" bind:value={query} oninput={onSearch} autocomplete="off" />
+	<Field label={t('Rechercher un animateur', 'Search for a host')} id="anim-q">
+		<input id="anim-q" class="search" type="search" placeholder={t('Nom ou adresse', 'Name or email')} bind:value={query} oninput={onSearch} autocomplete="off" />
 	</Field>
 	<div class="filter">
-		<span class="filter-label">Activité</span>
-		<Switch bind:checked={activeOnly} label="Actifs ces {days} derniers jours" onchange={() => writeParams({ actifs: activeOnly ? 1 : null })} />
+		<span class="filter-label">{t('Activité', 'Activity')}</span>
+		<Switch bind:checked={activeOnly} label={t(`Actifs ces ${days} derniers jours`, `Active in the last ${days} days`)} onchange={() => writeParams({ actifs: activeOnly ? 1 : null })} />
 	</div>
 	{#snippet aside()}
-		{#if list.status === 'ready'}<p class="count" aria-live="polite">{plural(total, 'animateur', 'animateurs')}</p>{/if}
+		{#if list.status === 'ready'}<p class="count" aria-live="polite">{plural(total, t('animateur', 'host'), t('animateurs', 'hosts'))}</p>{/if}
 	{/snippet}
 </FilterBar>
 
@@ -69,17 +73,29 @@
 	<Panel>
 		<StateBlock
 			kind="empty"
-			title={needle ? `Aucun animateur ne correspond à « ${query.trim()} »` : 'Aucun animateur'}
-			message={activeOnly ? `Désactivez le filtre « actifs » pour voir aussi les animateurs sans session depuis ${days} jours.` : undefined}
+			title={needle
+				? t(`Aucun animateur ne correspond à « ${query.trim()} »`, `No host matches “${query.trim()}”`)
+				: t('Aucun animateur', 'No hosts')}
+			message={activeOnly
+				? t(
+						`Désactivez le filtre « actifs » pour voir aussi les animateurs sans session depuis ${days} jours.`,
+						`Turn off the “active” filter to also see hosts with no session in the last ${days} days.`
+					)
+				: undefined}
 		/>
 	</Panel>
 {:else}
 	<div class="legend-row">
-		<p class="cap">Dix dernières sessions de chaque animateur : une barre par session, hauteur et couleur selon sa note d'animation (échelle de 1 à 5).</p>
+		<p class="cap">
+			{t(
+				"Dix dernières sessions de chaque animateur : une barre par session, hauteur et couleur selon sa note d'animation (échelle de 1 à 5).",
+				"Each host's last ten sessions: one bar per session, height and colour by its hosting rating (1 to 5 scale)."
+			)}
+		</p>
 		<Legend />
 	</div>
 	{#if groups.length > 1}
-		<nav class="jump" aria-label="Aller à un rôle">
+		<nav class="jump" aria-label={t('Aller à un rôle', 'Jump to a role')}>
 			{#each groups as g (g.role)}<a href="#{anchor(g.role)}">{g.role} <span>{g.people.length}</span></a>{/each}
 		</nav>
 	{/if}
@@ -91,9 +107,11 @@
 				<table>
 					<thead>
 						<tr>
-							<th scope="col">Animateur</th>
-							<th scope="col" class="strip-col">10 dernières sessions</th>
-							<th scope="col" class="r"><span aria-hidden="true">Note {days} j</span><span class="visually-hidden">Note sur {days} jours</span></th>
+							<th scope="col">{t('Animateur', 'Host')}</th>
+							<th scope="col" class="strip-col">{t('10 dernières sessions', 'Last 10 sessions')}</th>
+							<th scope="col" class="r"><span aria-hidden="true">{t(`Note ${days} j`, `${days}-day rating`)}</span><span class="visually-hidden"
+									>{t(`Note sur ${days} jours`, `Rating over ${days} days`)}</span
+								></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -101,7 +119,7 @@
 							<tr class:inactive={!a.active}>
 								<th scope="row">
 									<a href="{base}/animateurs/{encodeURIComponent(a.email)}">{personLabel(a.email)}</a>
-									{#if !a.active}<span class="tag">sans session depuis {days} jours</span>{/if}
+									{#if !a.active}<span class="tag">{t(`sans session depuis ${days} jours`, `no session in the last ${days} days`)}</span>{/if}
 									{#if a.recent_sessions.length}
 										<span class="mob-strip" aria-hidden="true">
 											<SessionStrip points={a.recent_sessions} compact height={18} label="" />
@@ -114,7 +132,10 @@
 											points={a.recent_sessions}
 											compact
 											height={22}
-											label="{a.recent_sessions.length} dernières sessions de {personLabel(a.email)}"
+											label={t(
+												`${a.recent_sessions.length} dernières sessions de ${personLabel(a.email)}`,
+												`Last ${a.recent_sessions.length} sessions of ${personLabel(a.email)}`
+											)}
 										/>
 									{/if}
 								</td>
@@ -125,7 +146,7 @@
 				</table>
 				{#if !needle && g.people.length > CAP}
 					<button class="more" type="button" aria-expanded={!capped} onclick={() => (open[g.role] = !open[g.role])}>
-						{capped ? `Voir les ${g.people.length - CAP} autres` : 'Réduire la liste'}
+						{capped ? t(`Voir les ${g.people.length - CAP} autres`, `Show ${g.people.length - CAP} more`) : t('Réduire la liste', 'Show less')}
 					</button>
 				{/if}
 			</Panel>

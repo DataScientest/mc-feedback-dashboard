@@ -10,6 +10,7 @@
 	import type { ApiError } from '$lib/api';
 	import Button from './Button.svelte';
 	import Icon from './Icon.svelte';
+	import { t } from '$lib/i18n.svelte';
 
 	interface Props {
 		kind?: 'empty' | 'no-data' | 'error';
@@ -27,10 +28,10 @@
 	const heading = $derived(
 		title ??
 			(resolved === 'no-data'
-				? 'Aucune donnée à afficher'
+				? t('Aucune donnée à afficher', 'No data to show')
 				: resolved === 'error'
-					? 'Chargement impossible'
-					: 'Rien à afficher')
+					? t('Chargement impossible', 'Could not load')
+					: t('Rien à afficher', 'Nothing to show'))
 	);
 	const text = $derived(message ?? error?.message ?? '');
 </script>
@@ -44,10 +45,10 @@
 		{#if resolved === 'no-data' || (resolved === 'error' && onretry)}
 			<div class="actions">
 				{#if resolved === 'no-data'}
-					<Button href="{base}/importer" variant="primary" size="sm" icon="upload">Importer des fichiers</Button>
+					<Button href="{base}/importer" variant="primary" size="sm" icon="upload">{t('Importer des fichiers', 'Import files')}</Button>
 				{/if}
 				{#if onretry && resolved === 'error'}
-					<Button size="sm" icon="refresh" onclick={onretry}>Réessayer</Button>
+					<Button size="sm" icon="refresh" onclick={onretry}>{t('Réessayer', 'Retry')}</Button>
 				{/if}
 			</div>
 		{/if}

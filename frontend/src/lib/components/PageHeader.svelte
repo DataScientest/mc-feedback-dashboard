@@ -4,6 +4,7 @@
 	import { dayTime } from '$lib/format';
 	import Button from './Button.svelte';
 	import LangFilter from './LangFilter.svelte';
+	import { t } from '$lib/i18n.svelte';
 
 	interface Props {
 		title: string;
@@ -17,12 +18,12 @@
 	let { title, subtitle, crumbs = [], dataTools = true, tools }: Props = $props();
 </script>
 
-<svelte:head><title>{title} · Qualité des masterclasses</title></svelte:head>
+<svelte:head><title>{title} · {t('Qualité des masterclasses', 'Masterclass quality')}</title></svelte:head>
 
 <header class="page-head">
 	<div class="titles">
 		{#if crumbs.length}
-			<nav aria-label="Fil d'Ariane">
+			<nav aria-label={t("Fil d'Ariane", 'Breadcrumb')}>
 				<ol>
 					{#each crumbs as c (c.label)}
 						<li>{#if c.href}<a href={c.href}>{c.label}</a>{:else}{c.label}{/if}</li>
@@ -37,14 +38,14 @@
 		{#if dataTools}
 			<p class="status">
 				{#if app.session?.has_data && app.session.last_update}
-					Données du <b>{dayTime(app.session.last_update)}</b>
+					{t('Données du', 'Data from')} <b>{dayTime(app.session.last_update)}</b>
 				{:else}
-					Aucune donnée importée
+					{t('Aucune donnée importée', 'No data imported')}
 				{/if}
 			</p>
 			<LangFilter />
 			<Button icon="refresh" loading={app.refreshing.data} onclick={() => app.refresh('data')}>
-				{app.refreshing.data ? 'Actualisation…' : 'Actualiser'}
+				{app.refreshing.data ? t('Actualisation…', 'Refreshing…') : t('Actualiser', 'Refresh')}
 			</Button>
 		{/if}
 		{#if tools}{@render tools()}{/if}

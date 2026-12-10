@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Sélection multiple des notes 1 à 5, chaque bouton à la couleur de sa tranche
 	import { band } from '$lib/grades';
+	import { t } from '$lib/i18n.svelte';
 
 	let {
 		value = $bindable(),
@@ -20,7 +21,7 @@
 <div class="toggles" role="group" aria-label={label}>
 	{#each [1, 2, 3, 4, 5] as g (g)}
 		<button type="button" class={band(g)} aria-pressed={value.includes(g)} onclick={() => toggle(g)}>
-			<i aria-hidden="true"></i>{g}<span class="visually-hidden"> sur 5</span>
+			<i aria-hidden="true"></i>{g}<span class="visually-hidden">{t(' sur 5', ' out of 5')}</span>
 		</button>
 	{/each}
 </div>

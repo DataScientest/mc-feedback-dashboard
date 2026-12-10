@@ -2,13 +2,14 @@
 	// Note compacte « 4,71/5 » sur sa teinte de seuil ; le libellé du seuil est lu par les lecteurs d'écran
 	import { band, BAND_LABEL } from '$lib/grades';
 	import { grade as fmt } from '$lib/format';
+	import { t } from '$lib/i18n.svelte';
 
 	let { value, digits = 2 }: { value: number | null; digits?: 1 | 2 } = $props();
 	const b = $derived(value == null ? null : band(value));
 </script>
 
 {#if value == null || b == null}
-	<span class="chip none">–<span class="visually-hidden">pas de note</span></span>
+	<span class="chip none">–<span class="visually-hidden">{t('pas de note', 'no rating')}</span></span>
 {:else}
 	<span class="chip {b}"
 		>{fmt(value, digits)}<small>/5</small><span class="visually-hidden">, {BAND_LABEL[b]}</span></span

@@ -14,6 +14,7 @@
 	import Toaster from '$components/Toaster.svelte';
 	import CredentialsDialog from '$components/CredentialsDialog.svelte';
 	import StateBlock from '$components/StateBlock.svelte';
+	import { t } from '$lib/i18n.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -65,7 +66,7 @@
 	<div class="boot" aria-busy="true"></div>
 {:else if app.sessionError && !app.session}
 	<main class="boot-error">
-		<StateBlock kind="error" title="Le serveur ne répond pas" error={app.sessionError} onretry={() => location.reload()} />
+		<StateBlock kind="error" title={t('Le serveur ne répond pas', 'The server is not responding')} error={app.sessionError} onretry={() => location.reload()} />
 	</main>
 {:else if onLogin}
 	{@render children()}

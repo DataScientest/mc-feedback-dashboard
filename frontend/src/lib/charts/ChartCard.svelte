@@ -5,6 +5,7 @@
 	 */
 	import type { Snippet } from 'svelte';
 	import Icon from '$components/Icon.svelte';
+	import { t } from '$lib/i18n.svelte';
 
 	interface Props {
 		title: string;
@@ -16,8 +17,9 @@
 		footer?: Snippet;
 	}
 
-	let { title, caption, empty = false, emptyText = 'Pas assez de données sur cette période.', chart, table, footer }: Props =
+	let { title, caption, empty = false, emptyText, chart, table, footer }: Props =
 		$props();
+	const emptyShown = $derived(emptyText ?? t('Pas assez de données sur cette période.', 'Not enough data for this period.'));
 	let showTable = $state(false);
 	const id = `c-${Math.random().toString(36).slice(2, 9)}`;
 </script>
@@ -31,15 +33,15 @@
 		{#if !empty}
 			<button type="button" class="toggle" aria-pressed={showTable} onclick={() => (showTable = !showTable)}>
 				<Icon name={showTable ? 'chevron-right' : 'table'} size={14} />
-				{showTable ? 'Voir le graphique' : 'Voir le tableau'}
+				{showTable ? t('Voir le graphique', 'Show chart') : t('Voir le tableau', 'Show table')}
 			</button>
 		{/if}
 	</div>
 	{#if empty}
-		<p class="empty">{emptyText}</p>
+		<p class="empty">{emptyShown}</p>
 	{:else if showTable}
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<div class="table-wrap" tabindex="0" role="region" aria-label="{title} : tableau">{@render table()}</div>
+		<div class="table-wrap" tabindex="0" role="region" aria-label={t(`${title} : tableau`, `${title}: table`)}>{@render table()}</div>
 	{:else}
 		{@render chart()}
 	{/if}
